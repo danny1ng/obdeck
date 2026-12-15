@@ -41,7 +41,7 @@ In scope:
 - CI and deployment to GitHub Pages
 
 Out of scope: backend, accounts, trouble codes, VIN, battery check, reports,
-charts, PWA, and everything that changes vehicle state.
+recording, export, PWA, and everything that changes vehicle state.
 
 ## Safety rules
 
@@ -120,7 +120,7 @@ Behaves like an adapter at byte level: it receives `010C\r` and returns
 real use.
 
 Scenarios: a looped drive (the demo), an unsupported PID, fragmented packets, a
-command timeout and a connection loss. Vehicle data is synthetic in phase 1. A
+command timeout and a connection loss. The ignition can be switched at any time. Vehicle data is synthetic in phase 1. A
 recorded drive can later become another scenario.
 
 ## Protocol layer
@@ -183,14 +183,40 @@ The UI renders at most 10 updates per second.
 
 ## Screens
 
-**Start:** Connect adapter, Demo, language switch. Browsers without Web Bluetooth
-see which browsers work, and Demo stays available.
+Routes use the URL hash, because GitHub Pages cannot serve deep links.
 
-**Dashboard:** landscape layout, fullscreen mode, dark theme, digits readable from
-2 m. Shows connection status, the `DEMO` label and stale values. Unsupported
-values are hidden. The visual design is agreed separately before implementation.
+**Start** (`#/`): Connect adapter, Demo, language switch. Browsers without Web
+Bluetooth see which browsers work, and Demo stays available.
 
-**Explorer** (`/debug`): lists the accessible services and characteristics with
+**Dashboard** (`#/demo`, `#/live`): dark instrument panel for a laptop in landscape,
+with a fullscreen mode and digits readable from 2 m. `#/demo` opens the demo
+directly, so it can be linked. Two views share the same data:
+
+- **Gauges** (default, for the customer): dials for engine speed and alternator voltage,
+  battery voltage and coolant temperature between them. Voltage has a dial because the
+  car usually stands still during an inspection and charging is checked on almost every
+  visit.
+- **Charts** (for the technician): large values and the last 60 seconds of engine
+  speed, voltage and engine load.
+
+Both show the remaining values in a row below. `V` switches the view, `F` toggles
+fullscreen. Unsupported values are hidden. After a connection loss the last values
+are dimmed and labelled as outdated. In demo mode the ignition can be switched off and
+the adapter unplugged to show these states.
+
+The adapter measures one point, the system voltage. The app shows it as two values:
+
+- **Alternator:** only while the engine runs. 13.5 to 14.8 V is charging, above is
+  overcharging, 12.5 to 13.5 V may be smart charging, below is too little.
+- **Battery:** measured only with the engine off and kept after the start for comparison.
+  The voltage drop while starting is ignored. The value is not rated; that belongs to the
+  battery check. It is cleared on reconnect, because the adapter may be in another car.
+
+The demo begins with the engine off and starts it after a few seconds.
+
+Fonts are bundled with the app, not loaded from third parties.
+
+**Explorer** (`#/debug`): lists the accessible services and characteristics with
 their properties, names the matched profile, and runs `ATI`, `AT@1`,
 `ATRV` and `0100` with raw responses. The log can be saved as JSON. It states that services outside
 the known profiles are invisible to Web Bluetooth and points to nRF Connect.

@@ -2,29 +2,72 @@
 
 Browser-based OBD2 dashboard via Web Bluetooth.
 
-> Work in progress. The BLE Explorer works today; the live dashboard is next.
-> Tested with the built-in emulator; verification with a real adapter is pending.
->
-> **[Open the demo](https://danny1ng.github.io/obdeck/)** and choose "Use emulator".
+**[Open the demo](https://danny1ng.github.io/obdeck/#/demo)** (emulated car, no hardware needed)
 
-## What works
+![OBDeck dashboard with dials for engine speed and system voltage](docs/images/dashboard.png)
 
-- Connects to ELM327 adapters over Bluetooth LE, directly from the browser
-- Lists the adapter's known services and shows raw protocol traffic
-- Includes an emulated adapter and car, so no hardware is needed to try it
+> Tested with the built-in emulator. Verification with a real adapter is pending.
 
-## Safety
+## What it does
 
-OBDeck is read-only by design. The protocol layer sends only commands from a fixed
-allowlist. It cannot clear trouble codes, control components or write to an ECU.
+- Shows live engine data on a laptop, readable from two meters away
+- Separates battery and alternator: resting voltage before the start, charging voltage after
+- Charts the last 60 seconds of engine speed, load and voltage
+- Makes lost connections obvious: old values are dimmed and labelled, never shown as live
+- Speaks German, English and Russian
 
-## Structure
+In the demo you can switch off the ignition and unplug the adapter to see how the app
+reacts. `V` switches between gauges and charts, `F` toggles full screen.
+
+## Read-only by design
+
+The protocol layer sends only commands from a fixed allowlist. OBDeck cannot clear
+trouble codes, control components or write to an ECU, whatever the UI does. It also
+writes only to a Bluetooth channel it recognizes, never to an unknown one.
+
+## Why Web Bluetooth
+
+A technician opens a link and connects. There is no app to install and no driver, and
+vehicle data stays on the laptop. The price is browser support: see
+[Limitations](#limitations).
+
+## Architecture
+
+```mermaid
+flowchart LR
+  Car -- OBD2 --> Adapter[ELM327 adapter]
+  Adapter -- Bluetooth LE --> WB[WebBluetoothTransport]
+  Emulator[EmulatorTransport] --> T
+  WB --> T([Transport])
+  subgraph obd-core
+    T --> Client[ElmClient: queue, timeouts]
+    Client --> Session[ObdSession: PID detection, polling]
+  end
+  Session --> Store[Zustand store]
+  Store --> UI[React dashboard]
+```
 
 | Path                    | Purpose                                                           |
 | ----------------------- | ----------------------------------------------------------------- |
 | `apps/web`              | React app and Web Bluetooth transport                             |
 | `packages/obd-core`     | Command queue, parsers and session, independent of the browser UI |
 | `packages/elm-emulator` | ELM327 adapter and car emulated at byte level                     |
+
+The emulator replaces only the Bluetooth link. Demo, tests and real use run through the
+same queue and parsers.
+
+## How the ELM327 layer works
+
+An ELM327 adapter is a serial device with one rule: send a command, then wait for the
+`>` prompt. Answers arrive in arbitrary Bluetooth packets, mixed with echoes and progress
+messages.
+
+1. `ElmClient` sends one command at a time and collects packets until the prompt.
+2. After a timeout it waits for the late answer and discards it. Otherwise that answer
+   would be taken for the next command's.
+3. `parseResponse` accepts a value only if its mode and PID match the request.
+4. `ObdSession` asks the car which PIDs it supports and polls fast-changing values more
+   often than slow ones.
 
 ## Development
 
@@ -33,17 +76,30 @@ Requires Node.js 24.15 or newer and pnpm.
 ```bash
 pnpm install
 pnpm dev
-pnpm test
+pnpm test       # unit and integration tests
+pnpm e2e        # browser tests, first run: pnpm --filter @obdeck/web exec playwright install chromium
 ```
+
+Design decisions are recorded in the
+[phase 1 design](docs/superpowers/specs/2026-12-15-obdeck-phase-1-design.md).
 
 ## Limitations
 
-- Web Bluetooth works in Chrome and Edge on macOS, Windows and Android. Safari,
-  Firefox and all iOS browsers are not supported.
+- Web Bluetooth works in Chrome and Edge on macOS, Windows and Android. Safari, Firefox
+  and all iOS browsers are not supported.
 - Only standard OBD2 engine data is available, not manufacturer-specific modules.
 - The adapter accepts one connection at a time. Close other apps first.
+- Voltage is measured at one point, the OBD socket. It counts as battery voltage with the
+  engine off and as alternator voltage with the engine running. It does not replace a load
+  test.
+
+## Roadmap
+
+1. Inspections: API with NestJS and PostgreSQL, trouble codes, battery check, offline sync
+2. Branded customer reports
+3. Kubernetes operations: monitoring, backups, autoscaling
 
 ## Disclaimer
 
-This project is not affiliated with any adapter or diagnostic app manufacturer. It
-uses the standard OBD2 and ELM327 command sets.
+This project is not affiliated with any adapter or diagnostic app manufacturer. It uses
+the standard OBD2 and ELM327 command sets.
