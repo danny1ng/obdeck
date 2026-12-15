@@ -61,7 +61,7 @@ Phase 1 allowlist:
 | Group | Commands |
 |---|---|
 | Initialization | `ATZ`, `ATE0`, `ATL0`, `ATS0`, `ATH0`, `ATSP0` |
-| Adapter info | `ATI`, `ATRV` |
+| Adapter info | `ATI`, `AT@1`, `ATRV` |
 | Supported PIDs | `0100`, `0120`, `0140` |
 | Live data | Mode `01` PIDs listed under "Live data" |
 
@@ -79,7 +79,8 @@ packages/elm-emulator   Emulated adapter and vehicle
 phase 2. `elm-emulator` implements the `Transport` interface from `obd-core`.
 
 Stack: TypeScript (strict), React, Vite, Zustand, Tailwind, Vitest, Playwright,
-ESLint, Prettier, GitHub Actions. Dependencies use the latest stable releases at
+Oxlint, Prettier, GitHub Actions. Oxlint replaces ESLint because typescript-eslint
+does not support TypeScript 7 yet. Dependencies use the latest stable releases at
 the time they are added; the lockfile pins them.
 
 ## Transport
@@ -190,8 +191,8 @@ see which browsers work, and Demo stays available.
 values are hidden. The visual design is agreed separately before implementation.
 
 **Explorer** (`/debug`): lists the accessible services and characteristics with
-their properties, names the matched profile, and runs `ATI`, `ATRV` and `0100`
-with raw responses. The log can be saved as JSON. It states that services outside
+their properties, names the matched profile, and runs `ATI`, `AT@1`,
+`ATRV` and `0100` with raw responses. The log can be saved as JSON. It states that services outside
 the known profiles are invisible to Web Bluetooth and points to nRF Connect.
 
 All text goes through i18n. German is the default; the choice is remembered.
