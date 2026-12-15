@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import type { Problem, ProblemCode } from '@obdeck/contracts';
 import type { Response } from 'express';
+import { describeError } from './describe-error';
 
 const DEFINITIONS = {
   invalid_request: [400, 'The request is invalid'],
@@ -65,7 +66,7 @@ export class ProblemFilter implements ExceptionFilter {
 
   catch(error: unknown, host: ArgumentsHost): void {
     const problem = toProblem(error);
-    if (problem.status >= 500) this.#logger.error(error);
+    if (problem.status >= 500) this.#logger.error(describeError(error));
     const response = host.switchToHttp().getResponse<Response>();
     response.status(problem.status).type('application/problem+json').json(problem);
   }

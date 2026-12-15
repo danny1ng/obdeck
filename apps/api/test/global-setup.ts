@@ -18,6 +18,8 @@ export default async function setup(project: TestProject) {
   const client = new pg.Client(ownerUrl);
   await client.connect();
   await client.query(`CREATE ROLE obdeck_app LOGIN PASSWORD 'obdeck_app'`);
+  // Managed databases allow only the owner to connect. Tests must not depend on more.
+  await client.query(`REVOKE CONNECT ON DATABASE ${client.database} FROM PUBLIC`);
   await client.end();
   await migrateDatabase(ownerUrl);
 
