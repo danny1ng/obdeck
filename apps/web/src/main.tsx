@@ -1,10 +1,11 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Explorer } from './explorer/explorer';
+import { App } from './app';
+import './i18n';
 import './index.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <Explorer />
+    <App />
   </StrictMode>,
 );

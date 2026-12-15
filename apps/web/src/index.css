@@ -1,5 +1,42 @@
+@import '@fontsource-variable/sofia-sans-semi-condensed';
 @import 'tailwindcss';
+
+@theme {
+  --font-sans:
+    'Sofia Sans Semi Condensed Variable', 'Roboto Condensed', 'Arial Narrow', sans-serif;
+  --color-panel: #12181d;
+  --color-face: #1a2228;
+  --color-line: #34414a;
+  --color-control: #2b3842;
+  --color-dim: #9fb0ba;
+  --color-ink: #eef3f5;
+  --color-trace: #86c5e6;
+  --color-needle: #ff6a3d;
+  --color-ok: #3fc45a;
+  --color-warn: #fbb315;
+  --color-bad: #ff6b63;
+}
 
 :root {
   color-scheme: dark;
+}
+
+body {
+  background: var(--color-panel);
+  color: var(--color-ink);
+  font-size: 1.0625rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+@utility reading {
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
 }

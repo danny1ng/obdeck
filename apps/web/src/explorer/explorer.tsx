@@ -1,17 +1,16 @@
 import type { ElmResult } from '@obdeck/obd-core';
+import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import { isWebBluetoothAvailable } from '../bluetooth/web-bluetooth-transport';
+import { Button } from '../ui/button';
 import { useExplorer, type ExplorerDevice } from './use-explorer';
 
 const COMMANDS = [
-  { command: 'ATI', label: 'Adapter version' },
-  { command: 'AT@1', label: 'Adapter description' },
-  { command: 'ATRV', label: 'Voltage' },
-  { command: '0100', label: 'Supported PIDs' },
+  { command: 'ATI', label: 'version' },
+  { command: 'AT@1', label: 'description' },
+  { command: 'ATRV', label: 'voltage' },
+  { command: '0100', label: 'supportedPids' },
 ] as const;
-
-const BUTTON =
-  'rounded-md bg-zinc-700 px-4 py-2 font-medium hover:bg-zinc-600 focus-visible:outline-2 ' +
-  'focus-visible:outline-offset-2 focus-visible:outline-amber-400 disabled:opacity-40';
 
 const visible = (text: string) => text.replaceAll('\r', '␍').replaceAll('\n', '␊');
 
@@ -35,15 +34,16 @@ function saveJson(data: unknown) {
 }
 
 function Device({ device }: { device: ExplorerDevice }) {
+  const { t } = useTranslation();
   return (
-    <section aria-label="Device" className="space-y-2">
+    <section aria-label={t('explorer.device')} className="space-y-2">
       <h2 className="text-xl font-semibold">{device.name}</h2>
-      {device.profile && <p>Matched profile: {device.profile.name}</p>}
+      {device.profile && <p>{t('explorer.profile', { name: device.profile.name })}</p>}
       <ul className="space-y-2 font-mono text-sm">
         {device.services.map((service) => (
           <li key={service.uuid}>
             {service.uuid}
-            <ul className="pl-6 text-zinc-300">
+            <ul className="pl-6 text-dim">
               {service.characteristics.map(({ uuid, properties }) => (
                 <li key={uuid}>
                   {uuid} [{properties.join(', ')}]
@@ -58,78 +58,63 @@ function Device({ device }: { device: ExplorerDevice }) {
 }
 
 export function Explorer() {
+  const { t } = useTranslation();
   const explorer = useExplorer();
   const { status, device, log, results, error } = explorer;
   const bluetooth = isWebBluetoothAvailable();
   const connected = status === 'connected';
 
   return (
-    <main className="mx-auto min-h-screen max-w-5xl space-y-6 bg-zinc-900 p-8 text-zinc-100">
+    <main className="mx-auto min-h-screen max-w-5xl space-y-6 p-8">
       <header>
-        <h1 className="text-3xl font-bold">OBDeck BLE Explorer</h1>
-        <p className="text-zinc-300">
-          Read-only adapter check. Close other apps that use the adapter first.
-        </p>
+        <h1 className="text-3xl font-bold">{t('explorer.title')}</h1>
+        <p className="text-dim">{t('explorer.intro')}</p>
       </header>
 
       {!bluetooth && (
-        <p className="rounded-md border border-amber-400 p-4">
-          This browser does not support Web Bluetooth. Use Chrome or Edge on macOS,
-          Windows or Android. The emulator works everywhere.
-        </p>
+        <p className="rounded-md border border-warn p-4">{t('start.unsupported')}</p>
       )}
 
       <div className="flex flex-wrap gap-3">
-        <button
-          type="button"
-          className={BUTTON}
+        <Button
           disabled={!bluetooth || status !== 'disconnected'}
           onClick={() => void explorer.connectAdapter()}
         >
-          Connect adapter
-        </button>
-        <button
-          type="button"
-          className={BUTTON}
+          {t('start.connect')}
+        </Button>
+        <Button
           disabled={status !== 'disconnected'}
           onClick={() => void explorer.connectEmulator()}
         >
-          Use emulator
-        </button>
-        <button
-          type="button"
-          className={BUTTON}
-          disabled={!connected}
-          onClick={() => void explorer.disconnect()}
-        >
-          Disconnect
-        </button>
-        <output className="self-center">{status}</output>
+          {t('explorer.useEmulator')}
+        </Button>
+        <Button disabled={!connected} onClick={() => void explorer.disconnect()}>
+          {t('explorer.disconnect')}
+        </Button>
+        <output className="self-center">{t(`explorer.state.${status}`)}</output>
       </div>
 
       {error && (
-        <p role="alert" className="rounded-md border border-red-400 p-4">
+        <p role="alert" className="rounded-md border border-bad p-4">
           {error}
         </p>
       )}
 
       {device && <Device device={device} />}
 
-      <section aria-label="Commands" className="space-y-3">
+      <section aria-label={t('explorer.commands')} className="space-y-3">
         <div className="flex flex-wrap gap-3">
           {COMMANDS.map(({ command, label }) => (
-            <button
+            <Button
               key={command}
-              type="button"
-              className={BUTTON}
               disabled={!connected}
               onClick={() => void explorer.run(command)}
             >
-              {label} ({command})
-            </button>
+              {t(`explorer.${label}`)} ({command})
+            </Button>
           ))}
         </div>
-        <ul aria-label="Results" className="font-mono">
+        <ul aria-label={t('explorer.results')} className="font-mono">
           {results.map(({ command, result }, index) => (
             <li key={index}>
               {command}: {formatResult(result)}
@@ -138,23 +123,23 @@ export function Explorer() {
         </ul>
       </section>
 
-      <section aria-label="Traffic" className="space-y-3">
-        <button
-          type="button"
-          className={BUTTON}
+      <section aria-label={t('explorer.traffic')} className="space-y-3">
+        <Button
           disabled={log.length === 0 && !device}
           onClick={() => saveJson({ device, log, results })}
         >
-          Save log as JSON
-        </button>
+          {t('explorer.save')}
+        </Button>
         <pre className="max-h-80 overflow-auto rounded-md bg-black p-4 text-sm">
           {log.map(({ direction, text }) => `${direction} ${visible(text)}`).join('\n')}
         </pre>
       </section>
 
-      <footer className="text-sm text-zinc-300">
-        Web Bluetooth only reveals services this app already knows. If the list is empty,
-        look up the adapter with nRF Connect on a phone.
+      <footer className="space-y-3 text-dim">
+        <p>{t('explorer.hint')}</p>
+        <Link to="/" className="underline underline-offset-4 hover:text-ink">
+          {t('explorer.back')}
+        </Link>
       </footer>
     </main>
   );

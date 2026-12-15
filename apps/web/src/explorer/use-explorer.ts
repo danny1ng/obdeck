@@ -7,6 +7,7 @@ import {
   type Transport,
 } from '@obdeck/obd-core';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { AdapterProfile, ServiceInfo } from '../bluetooth/profiles';
 import { WebBluetoothTransport } from '../bluetooth/web-bluetooth-transport';
 
@@ -27,6 +28,7 @@ const messageOf = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
 
 export function useExplorer() {
+  const { t } = useTranslation();
   const [status, setStatus] = useState<ExplorerStatus>('disconnected');
   const [device, setDevice] = useState<ExplorerDevice>();
   const [log, setLog] = useState<readonly TrafficEntry[]>([]);
@@ -69,7 +71,7 @@ export function useExplorer() {
   const connectAdapter = () => {
     const transport = new WebBluetoothTransport();
     return open(transport, () => ({
-      name: transport.deviceName ?? 'Unnamed device',
+      name: transport.deviceName ?? t('explorer.unnamed'),
       profile: transport.profile,
       services: transport.services,
     }));
@@ -77,7 +79,7 @@ export function useExplorer() {
 
   const connectEmulator = () =>
     open(new EmulatorTransport(), () => ({
-      name: 'Emulator',
+      name: t('explorer.emulator'),
       profile: undefined,
       services: [],
     }));
