@@ -1,0 +1,21 @@
+name: obdeck
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: obdeck
+      POSTGRES_PASSWORD: obdeck
+      POSTGRES_DB: obdeck
+    ports:
+      - 127.0.0.1:5433:5432
+    volumes:
+      - postgres:/var/lib/postgresql
+      - ./apps/api/dev/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: pg_isready -U obdeck -h 127.0.0.1
+      interval: 2s
+      retries: 30
+
+volumes:
+  postgres:

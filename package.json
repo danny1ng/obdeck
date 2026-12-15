@@ -8,13 +8,17 @@
   },
   "scripts": {
     "dev": "pnpm --filter @obdeck/web dev",
-    "build": "pnpm --filter @obdeck/web build",
+    "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
     "lint": "oxlint --type-aware --deny-warnings",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
-    "e2e": "pnpm --filter @obdeck/web e2e"
+    "e2e": "pnpm --filter @obdeck/web e2e",
+    "db:up": "docker compose up -d --wait && pnpm api:task migrate",
+    "db:check": "pnpm --filter @obdeck/api db:generate && git diff --exit-code apps/api/drizzle && test -z \"$(git ls-files --others --exclude-standard apps/api/drizzle)\"",
+    "dev:api": "pnpm --filter @obdeck/api dev",
+    "api:task": "pnpm --filter @obdeck/api task"
   },
   "devDependencies": {
     "oxlint": "^1.98.0",
