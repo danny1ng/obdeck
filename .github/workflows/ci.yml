@@ -36,9 +36,36 @@ jobs:
         with:
           path: apps/web/dist
 
+  cluster:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @obdeck/web exec playwright install --with-deps chromium
+      - name: Install k3d, Helm and Terraform
+        run: |
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          pnpm k8s:tools
+      - run: terraform fmt -recursive -check infra/terraform
+      - run: pnpm k8s:up
+      - run: pnpm k8s:deploy
+      - run: pnpm k8s:check
+      - name: Show the state of the cluster
+        if: failure()
+        run: |
+          kubectl --namespace obdeck get pods,jobs,events
+          kubectl --namespace obdeck logs --selector app.kubernetes.io/part-of=obdeck --prefix --tail 50
+          kubectl --namespace obdeck logs deployment/obdeck-api --tail 50
+
   deploy:
     if: github.ref == 'refs/heads/main'
-    needs: check
+    needs: [check, cluster]
     runs-on: ubuntu-latest
     permissions:
       pages: write
