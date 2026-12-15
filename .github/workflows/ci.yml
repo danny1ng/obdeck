@@ -22,6 +22,9 @@ jobs:
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm typecheck
+      - name: Check that migrations match the schema
+        run: pnpm db:check
+      - run: docker pull postgres:18-alpine
       - run: pnpm test
       - run: pnpm --filter @obdeck/web exec playwright install --with-deps chromium
       - run: pnpm e2e
