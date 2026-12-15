@@ -1,3 +1,5 @@
 dist
 pnpm-lock.yaml
 docs
+infra/charts/*/templates
+.terraform

@@ -1,0 +1,4 @@
+instances: 1
+storage: 2Gi
+# Secret with the credentials of the restricted role.
+apiSecret: obdeck-db-api

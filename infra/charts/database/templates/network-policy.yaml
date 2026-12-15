@@ -1,0 +1,29 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: { { .Release.Name } }
+spec:
+  podSelector:
+    matchLabels:
+      cnpg.io/cluster: { { .Release.Name } }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              obdeck/database-access: 'true'
+      ports:
+        - port: 5432
+    # Instances of the cluster replicate from each other.
+    - from:
+        - podSelector:
+            matchLabels:
+              cnpg.io/cluster: { { .Release.Name } }
+    # The operator checks and controls the instances.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: cnpg-system
+      ports:
+        - port: 8000
+        - port: 5432

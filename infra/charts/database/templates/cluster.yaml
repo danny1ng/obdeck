@@ -1,0 +1,29 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: { { .Release.Name } }
+spec:
+  instances: { { .Values.instances } }
+  imageName: ghcr.io/cloudnative-pg/postgresql:18
+  storage:
+    size: { { .Values.storage } }
+  bootstrap:
+    initdb:
+      database: obdeck
+      owner: obdeck
+  managed:
+    roles:
+      # Owns nothing and cannot bypass row level security.
+      - name: obdeck_app
+        ensure: present
+        login: true
+        superuser: false
+        bypassrls: false
+        passwordSecret:
+          name: { { .Values.apiSecret } }
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 512Mi

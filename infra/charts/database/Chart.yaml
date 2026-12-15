@@ -1,0 +1,4 @@
+apiVersion: v2
+name: database
+description: PostgreSQL cluster for OBDeck, managed by CloudNativePG
+version: 0.1.0

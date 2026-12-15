@@ -1,0 +1,11 @@
+apiVersion: k3d.io/v1alpha5
+kind: Simple
+metadata:
+  name: obdeck
+image: rancher/k3s:v1.37.3-k3s1
+servers: 1
+agents: 1
+ports:
+  # Reachable from this machine only.
+  - port: 127.0.0.1:8080:80
+    nodeFilters: [loadbalancer]

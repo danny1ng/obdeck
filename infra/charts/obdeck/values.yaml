@@ -1,0 +1,21 @@
+# Address of the site as visitors see it.
+host: obdeck.localhost
+origin: http://obdeck.localhost:8080
+
+# Proxies between the visitor and the API.
+trustedProxies: 1
+
+image:
+  registry: '' # ends with a slash if set
+  pullPolicy: IfNotPresent
+
+web:
+  tag: ''
+  replicas: 2
+
+api:
+  tag: ''
+  replicas: 2
+
+database:
+  cluster: obdeck-db

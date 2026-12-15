@@ -1,0 +1,77 @@
+{{/* Runs before the new version starts. If it fails, the release stops here. */}}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Release.Name }}-migrate
+  labels: {{- include "obdeck.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: 5
+  activeDeadlineSeconds: 300
+  template:
+    metadata:
+      labels:
+        obdeck/database-access: 'true'
+    spec:
+      {{- include "obdeck.podSecurity" . | nindent 6 }}
+      restartPolicy: Never
+      containers:
+        - name: migrate
+          {{- include "obdeck.image" (dict "root" . "component" "api") | nindent 10 }}
+          {{- include "obdeck.containerSecurity" . | nindent 10 }}
+          command: [node, dist/cli.js, migrate]
+          env:
+            {{- include "obdeck.databaseEnv" (dict "root" . "user" "app" "variable" "MIGRATION_DATABASE_URL") | nindent 12 }}
+          resources:
+            requests:
+              cpu: 50m
+              memory: 96Mi
+            limits:
+              memory: 256Mi
+          volumeMounts:
+            {{- include "obdeck.databaseMount" . | nindent 12 }}
+      volumes:
+        {{- include "obdeck.databaseVolume" . | nindent 8 }}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ .Release.Name }}-cleanup
+  labels: {{- include "obdeck.labels" . | nindent 4 }}
+spec:
+  schedule: '17 * * * *'
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 300
+      template:
+        metadata:
+          labels:
+            obdeck/database-access: 'true'
+        spec:
+          {{- include "obdeck.podSecurity" . | nindent 10 }}
+          restartPolicy: Never
+          containers:
+            - name: cleanup
+              {{- include "obdeck.image" (dict "root" . "component" "api") | nindent 14 }}
+              {{- include "obdeck.containerSecurity" . | nindent 14 }}
+              command: [node, dist/cli.js, cleanup]
+              env:
+                {{- include "obdeck.databaseEnv" (dict "root" . "user" "api" "variable" "DATABASE_URL") | nindent 16 }}
+                - name: WEB_ORIGIN
+                  value: {{ .Values.origin }}
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 96Mi
+                limits:
+                  memory: 256Mi
+              volumeMounts:
+                {{- include "obdeck.databaseMount" . | nindent 16 }}
+          volumes:
+            {{- include "obdeck.databaseVolume" . | nindent 12 }}

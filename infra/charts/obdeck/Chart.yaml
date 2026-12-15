@@ -1,0 +1,4 @@
+apiVersion: v2
+name: obdeck
+description: OBDeck web app and API
+version: 0.1.0

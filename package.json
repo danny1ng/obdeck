@@ -18,7 +18,12 @@
     "db:up": "docker compose up -d --wait && pnpm api:task migrate",
     "db:check": "pnpm --filter @obdeck/api db:generate && git diff --exit-code apps/api/drizzle && test -z \"$(git ls-files --others --exclude-standard apps/api/drizzle)\"",
     "dev:api": "pnpm --filter @obdeck/api dev",
-    "api:task": "pnpm --filter @obdeck/api task"
+    "api:task": "pnpm --filter @obdeck/api task",
+    "k8s:tools": "infra/scripts/install-tools.sh",
+    "k8s:up": "infra/scripts/up.sh",
+    "k8s:deploy": "infra/scripts/deploy.sh",
+    "k8s:check": "infra/scripts/check.sh",
+    "k8s:down": "k3d cluster delete obdeck"
   },
   "devDependencies": {
     "oxlint": "^1.98.0",
