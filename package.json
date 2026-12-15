@@ -23,7 +23,8 @@
     "k8s:up": "infra/scripts/up.sh",
     "k8s:deploy": "infra/scripts/deploy.sh",
     "k8s:check": "infra/scripts/check.sh",
-    "k8s:down": "k3d cluster delete obdeck"
+    "k8s:down": "k3d cluster delete obdeck",
+    "k8s:lint": "helm lint infra/charts/database && helm lint infra/charts/obdeck --set api.tag=lint,web.tag=lint && terraform fmt -recursive -check infra/terraform"
   },
   "devDependencies": {
     "oxlint": "^1.98.0",

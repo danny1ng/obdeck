@@ -1,12 +1,12 @@
 apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
 metadata:
-  name: { { .Release.Name } }
+  name: {{ .Release.Name }}
 spec:
-  instances: { { .Values.instances } }
+  instances: {{ .Values.instances }}
   imageName: ghcr.io/cloudnative-pg/postgresql:18
   storage:
-    size: { { .Values.storage } }
+    size: {{ .Values.storage }}
   bootstrap:
     initdb:
       database: obdeck
@@ -20,7 +20,7 @@ spec:
         superuser: false
         bypassrls: false
         passwordSecret:
-          name: { { .Values.apiSecret } }
+          name: {{ .Values.apiSecret }}
   resources:
     requests:
       cpu: 100m

@@ -52,7 +52,7 @@ jobs:
         run: |
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           pnpm k8s:tools
-      - run: terraform fmt -recursive -check infra/terraform
+      - run: pnpm k8s:lint
       - run: pnpm k8s:up
       - run: pnpm k8s:deploy
       - run: pnpm k8s:check
