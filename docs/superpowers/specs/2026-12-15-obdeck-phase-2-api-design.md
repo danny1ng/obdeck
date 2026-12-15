@@ -30,7 +30,7 @@ compose.yaml          PostgreSQL for development
 ```
 
 Vite builds the API, as it does the web app, so development, tests and production use the
-same compiler. The Nest CLI is not used because it requires TypeScript 6.
+same compiler. The Nest CLI is not needed.
 
 ## Data model
 

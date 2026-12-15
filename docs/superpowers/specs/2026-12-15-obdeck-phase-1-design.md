@@ -79,9 +79,9 @@ packages/elm-emulator   Emulated adapter and vehicle
 phase 2. `elm-emulator` implements the `Transport` interface from `obd-core`.
 
 Stack: TypeScript (strict), React, Vite, Zustand, Tailwind, Vitest, Playwright,
-Oxlint, Prettier, GitHub Actions. Oxlint replaces ESLint because typescript-eslint
-does not support TypeScript 7 yet. Dependencies use the latest stable releases at
-the time they are added; the lockfile pins them.
+Oxlint, Prettier, GitHub Actions. Dependencies use the latest stable releases at the
+time they are added; the lockfile pins them. TypeScript stays on the latest 6.x release,
+because much of its tooling does not support version 7 yet.
 
 ## Transport
 
