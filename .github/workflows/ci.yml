@@ -23,6 +23,8 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+      - run: pnpm --filter @obdeck/web exec playwright install --with-deps chromium
+      - run: pnpm e2e
       - run: pnpm build
         env:
           BASE_PATH: /${{ github.event.repository.name }}/
