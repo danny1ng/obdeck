@@ -32,6 +32,26 @@ function engineSpeed(speed: number): number {
   return Math.max(950, speed * ratio);
 }
 
+const ENGINE_OFF: VehicleSnapshot = {
+  rpm: 0,
+  speed: 0,
+  throttle: 14,
+  load: 0,
+  map: 100,
+  maf: 0,
+  stft1: 0,
+  ltft1: 2.3,
+  coolant: 88,
+  voltage: 12.5,
+};
+
+/** Ignition on, engine started after a few seconds, then the regular drive. */
+export function coldStartAt(elapsedMs: number): VehicleSnapshot {
+  if (elapsedMs < 5_000) return ENGINE_OFF;
+  if (elapsedMs < 6_000) return { ...ENGINE_OFF, rpm: 250, voltage: 10.6 };
+  return driveAt(elapsedMs - 6_000);
+}
+
 /** Synthetic petrol car on a looped 60 second city drive. */
 export function driveAt(elapsedMs: number): VehicleSnapshot {
   const second = (elapsedMs % LOOP_MS) / 1_000;

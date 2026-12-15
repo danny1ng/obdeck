@@ -65,6 +65,30 @@ describe('ObdSession with the emulator', () => {
     await session.disconnect();
   });
 
+  it('follows the ignition and keeps the voltage up to date', async () => {
+    const emulator = new EmulatorTransport({ latencyMs: 5 });
+    const session = new ObdSession(emulator);
+    const connected = session.connect();
+    await vi.advanceTimersByTimeAsync(500);
+    await connected;
+
+    emulator.setIgnition(false);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(session.state.status).toBe('no-vehicle');
+    expect(session.state.readings.voltage?.value).toBe(12.4);
+
+    await vi.advanceTimersByTimeAsync(30_000);
+    const { voltage } = session.state.readings;
+    expect(voltage && isStale('voltage', voltage, performance.now())).toBe(false);
+
+    emulator.setIgnition(true);
+    const retried = session.retry();
+    await vi.advanceTimersByTimeAsync(500);
+    await retried;
+    expect(session.state.status).toBe('live');
+    await session.disconnect();
+  });
+
   it('survives a late response', async () => {
     const session = await start('late-response');
     await vi.advanceTimersByTimeAsync(4_000);
@@ -78,7 +102,7 @@ describe('ObdSession with the emulator', () => {
     await vi.advanceTimersByTimeAsync(5_000);
     expect(session.state.status).toBe('disconnected');
     const { rpm } = session.state.readings;
-    expect(rpm && isStale('rpm', rpm, Date.now())).toBe(true);
+    expect(rpm && isStale('rpm', rpm, performance.now())).toBe(true);
   });
 
   it('can reconnect', async () => {

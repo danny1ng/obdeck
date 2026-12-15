@@ -15,6 +15,7 @@ export type ReadingId = SignalId | 'voltage';
 
 export interface Reading {
   readonly value: number;
+  /** `performance.now()`, because the system clock may jump. */
   readonly at: number;
 }
 
@@ -35,6 +36,7 @@ const STALE_AFTER_MS: Record<Priority, number> = {
   slow: 20_000,
 };
 const MAX_NO_DATA = 3;
+const VOLTAGE_INTERVAL_MS = 2_000;
 const MASK_BASES = [0x00, 0x20, 0x40] as const;
 
 const INITIAL_STATE: SessionState = {
@@ -55,6 +57,7 @@ export class ObdSession {
   readonly #listeners = new Set<(state: SessionState) => void>();
   #client: ElmClient | undefined;
   #stopWatching: Unsubscribe | undefined;
+  #voltageWatch: symbol | undefined;
   #state: SessionState = INITIAL_STATE;
 
   constructor(transport: Transport) {
@@ -126,16 +129,38 @@ export class ObdSession {
     }
     const signals = SIGNALS.filter((signal) => pids.has(signal.pid));
     if (signals.length === 0) {
-      this.#update({ status: 'no-vehicle', supported: [] });
+      this.#enterNoVehicle(client);
       return;
     }
     this.#update({ status: 'live', supported: signals.map((signal) => signal.id) });
-    this.#poll(client, signals).catch((error: unknown) => {
+    this.#runInBackground(client, this.#poll(client, signals));
+  }
+
+  #enterNoVehicle(client: ElmClient): void {
+    this.#update({ status: 'no-vehicle', supported: [] });
+    this.#runInBackground(client, this.#watchVoltage(client));
+  }
+
+  #runInBackground(client: ElmClient, task: Promise<void>): void {
+    task.catch((error: unknown) => {
       if (!(error instanceof ConnectionLostError)) throw error;
       // `disconnect()` already ran if the client was replaced or removed.
-      if (this.#client === client) return this.disconnect();
-      return undefined;
+      return this.#client === client ? this.disconnect() : undefined;
     });
+  }
+
+  /** The adapter is powered by the battery, so the voltage is available without ignition. */
+  async #watchVoltage(client: ElmClient): Promise<void> {
+    const watch = Symbol('voltage watch');
+    this.#voltageWatch = watch;
+    const isActive = () =>
+      this.#voltageWatch === watch &&
+      this.#client === client &&
+      this.#state.status === 'no-vehicle';
+    while (isActive()) {
+      await this.#readVoltage(client);
+      await new Promise((resolve) => setTimeout(resolve, VOLTAGE_INTERVAL_MS));
+    }
   }
 
   async #poll(client: ElmClient, signals: readonly Signal[]): Promise<void> {
@@ -162,7 +187,7 @@ export class ObdSession {
       }
       if (cycle % CYCLE.slow === 0) await this.#readVoltage(client);
     }
-    this.#update({ status: 'no-vehicle', supported: [] });
+    this.#enterNoVehicle(client);
   }
 
   async #readVoltage(client: ElmClient): Promise<void> {
@@ -173,7 +198,7 @@ export class ObdSession {
 
   #setReading(id: ReadingId, value: number): void {
     this.#update({
-      readings: { ...this.#state.readings, [id]: { value, at: Date.now() } },
+      readings: { ...this.#state.readings, [id]: { value, at: performance.now() } },
     });
   }
 

@@ -1,5 +1,5 @@
 import type { SignalId, Transport, Unsubscribe } from '@obdeck/obd-core';
-import { driveAt, type VehicleSnapshot } from './vehicle';
+import { coldStartAt, driveAt, type VehicleSnapshot } from './vehicle';
 
 export type Scenario =
   | 'drive'
@@ -12,6 +12,8 @@ export type Scenario =
 export interface EmulatorOptions {
   readonly scenario?: Scenario;
   readonly latencyMs?: number;
+  /** Begin with the engine off and start it, also after the ignition was off. */
+  readonly coldStart?: boolean;
 }
 
 const clampByte = (value: number) => Math.min(255, Math.max(0, Math.round(value)));
@@ -49,6 +51,7 @@ const LOSS_AFTER_COMMANDS = 40;
 export class EmulatorTransport implements Transport {
   readonly #scenario: Scenario;
   readonly #latencyMs: number;
+  readonly #coldStart: boolean;
   readonly #dataListeners = new Set<(chunk: Uint8Array) => void>();
   readonly #disconnectListeners = new Set<() => void>();
   readonly #encoder = new TextEncoder();
@@ -60,16 +63,30 @@ export class EmulatorTransport implements Transport {
   #searched = false;
   #commandCount = 0;
   #delayedOnce = false;
+  #ignition: boolean;
   #pending: ReturnType<typeof setTimeout> | undefined;
 
-  constructor({ scenario = 'drive', latencyMs = 40 }: EmulatorOptions = {}) {
+  constructor({
+    scenario = 'drive',
+    latencyMs = 40,
+    coldStart = false,
+  }: EmulatorOptions = {}) {
     this.#scenario = scenario;
     this.#latencyMs = latencyMs;
+    this.#coldStart = coldStart;
+    this.#ignition = scenario !== 'ignition-off';
+  }
+
+  /** Switching the ignition off stops the engine; the adapter stays powered. */
+  setIgnition(on: boolean): void {
+    if (on && !this.#ignition) this.#startedAt = performance.now();
+    this.#ignition = on;
+    this.#searched = false;
   }
 
   connect(): Promise<void> {
     this.#connected = true;
-    this.#startedAt = Date.now();
+    this.#startedAt = performance.now();
     this.#commandCount = 0;
     this.#reset();
     return Promise.resolve();
@@ -162,7 +179,7 @@ export class EmulatorTransport implements Transport {
     const encoder = ENCODERS[command];
     if (mask === undefined && encoder === undefined) return '?';
     const search = this.#searched ? '' : 'SEARCHING...\r';
-    if (this.#scenario === 'ignition-off') return `${search}UNABLE TO CONNECT`;
+    if (!this.#ignition) return `${search}UNABLE TO CONNECT`;
     this.#searched = true;
     if (this.#scenario === 'unsupported-pid' && command === '0110') return 'NO DATA';
     const data = mask ?? (encoder ? encoder[1](this.#vehicle()[encoder[0]]) : '');
@@ -171,8 +188,9 @@ export class EmulatorTransport implements Transport {
   }
 
   #vehicle(): VehicleSnapshot {
-    const snapshot = driveAt(Date.now() - this.#startedAt);
-    return this.#scenario === 'ignition-off' ? { ...snapshot, voltage: 12.4 } : snapshot;
+    const elapsed = performance.now() - this.#startedAt;
+    const snapshot = this.#coldStart ? coldStartAt(elapsed) : driveAt(elapsed);
+    return this.#ignition ? snapshot : { ...snapshot, voltage: 12.4 };
   }
 
   #respond(text: string, delayMs: number): void {
