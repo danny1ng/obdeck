@@ -3,6 +3,9 @@
 Browser-based OBD2 dashboard via Web Bluetooth.
 
 > Work in progress. The BLE Explorer works today; the live dashboard is next.
+> Tested with the built-in emulator; verification with a real adapter is pending.
+>
+> **[Open the demo](https://danny1ng.github.io/obdeck/)** and choose "Use emulator".
 
 ## What works
 
