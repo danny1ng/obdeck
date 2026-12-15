@@ -97,6 +97,39 @@ Open the documentation page and run `POST /api/auth/demo` first. It creates a te
 workshop with fictional data. `pnpm api:task create-user <e-mail> <workshop>` adds a
 permanent account.
 
+## Running in Kubernetes
+
+The whole system runs in a local k3s cluster. Docker and `kubectl` are required.
+
+```bash
+pnpm k8s:tools    # k3d, Helm and Terraform into ~/.local/bin (Linux x86-64)
+pnpm k8s:up       # cluster, database operator, database
+pnpm k8s:deploy   # build images and release them to http://obdeck.localhost:8080
+pnpm k8s:check    # verify the running system
+pnpm k8s:down     # delete the cluster and its data
+```
+
+```mermaid
+flowchart LR
+  Visitor --> Ingress
+  Ingress -- / --> Web[web, 2 pods]
+  Ingress -- /api --> API[api, 2 pods]
+  API -- restricted role --> DB[(PostgreSQL)]
+  Migrate[migration job] -- owner --> DB
+  Cleanup[hourly cleanup] -- restricted role --> DB
+```
+
+Terraform installs what the cluster needs, Helm releases the application. For this load a
+single server would do; Kubernetes is here to show how such a system is operated.
+
+`k8s:check` also runs in CI. It tests what is easy to claim and easy to get wrong:
+
+- All pods are replaced under constant requests, and not one request may fail.
+- Only labelled pods reach the database.
+- The demo sign-in works in a browser, with a `Secure` host cookie.
+
+A failed migration stops the release before the running version is touched.
+
 ## How the API protects data
 
 - **PostgreSQL separates the workshops, not only the code.** Row level security hides
@@ -109,7 +142,8 @@ permanent account.
   type the code and generate the OpenAPI description. A test compares them with the routes.
 
 Design decisions: [phase 1, dashboard](docs/superpowers/specs/2026-12-15-obdeck-phase-1-design.md),
-[phase 2, API](docs/superpowers/specs/2026-12-15-obdeck-phase-2-api-design.md).
+[API](docs/superpowers/specs/2026-12-15-obdeck-phase-2-api-design.md),
+[Kubernetes](docs/superpowers/specs/2026-12-15-obdeck-phase-2-kubernetes-design.md).
 
 ## Limitations
 
@@ -123,7 +157,7 @@ Design decisions: [phase 1, dashboard](docs/superpowers/specs/2026-12-15-obdeck-
 
 ## Roadmap
 
-1. Kubernetes deployment with Terraform
+1. Public server for the API
 2. Inspection screens: trouble codes, battery check, offline sync
 3. Branded customer reports
 4. Operations: monitoring, backups, autoscaling
