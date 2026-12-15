@@ -50,6 +50,8 @@ flowchart LR
 | Path                    | Purpose                                                           |
 | ----------------------- | ----------------------------------------------------------------- |
 | `apps/web`              | React app and Web Bluetooth transport                             |
+| `apps/api`              | NestJS API with PostgreSQL                                        |
+| `packages/contracts`    | Schemas shared by API and web app                                 |
 | `packages/obd-core`     | Command queue, parsers and session, independent of the browser UI |
 | `packages/elm-emulator` | ELM327 adapter and car emulated at byte level                     |
 
@@ -80,8 +82,34 @@ pnpm test       # unit and integration tests
 pnpm e2e        # browser tests, first run: pnpm --filter @obdeck/web exec playwright install chromium
 ```
 
-Design decisions are recorded in the
-[phase 1 design](docs/superpowers/specs/2026-12-15-obdeck-phase-1-design.md).
+### API
+
+The API stores customers, vehicles and inspections. The dashboard works without it, and the
+screens for it are still to come. Docker is required, also for `pnpm test`.
+
+```bash
+cp apps/api/.env.example apps/api/.env
+pnpm db:up      # PostgreSQL in Docker, migrated to the latest version
+pnpm dev:api    # documentation at http://localhost:3000/api/docs/
+```
+
+Open the documentation page and run `POST /api/auth/demo` first. It creates a temporary
+workshop with fictional data. `pnpm api:task create-user <e-mail> <workshop>` adds a
+permanent account.
+
+## How the API protects data
+
+- **PostgreSQL separates the workshops, not only the code.** Row level security hides
+  foreign records even if a query forgets to filter. The API's database role cannot bypass
+  it, and foreign keys include the workshop.
+- **Repeating a save is harmless.** The browser creates the inspection id and names the
+  revision it worked on. A lost answer can be retried; an outdated change gets `409` instead
+  of overwriting newer data.
+- **One contract for both sides.** The Zod schemas in `packages/contracts` validate requests,
+  type the code and generate the OpenAPI description. A test compares them with the routes.
+
+Design decisions: [phase 1, dashboard](docs/superpowers/specs/2026-12-15-obdeck-phase-1-design.md),
+[phase 2, API](docs/superpowers/specs/2026-12-15-obdeck-phase-2-api-design.md).
 
 ## Limitations
 
@@ -95,9 +123,10 @@ Design decisions are recorded in the
 
 ## Roadmap
 
-1. Inspections: API with NestJS and PostgreSQL, trouble codes, battery check, offline sync
-2. Branded customer reports
-3. Kubernetes operations: monitoring, backups, autoscaling
+1. Kubernetes deployment with Terraform
+2. Inspection screens: trouble codes, battery check, offline sync
+3. Branded customer reports
+4. Operations: monitoring, backups, autoscaling
 
 ## Disclaimer
 
