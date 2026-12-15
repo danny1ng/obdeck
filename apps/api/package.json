@@ -16,7 +16,6 @@
     "@nestjs/core": "^12.6.3",
     "@nestjs/platform-express": "^12.6.3",
     "@nestjs/throttler": "^6.8.0",
-    "@obdeck/contracts": "workspace:*",
     "drizzle-orm": "^0.45.4",
     "helmet": "^9.0.0",
     "pg": "^8.23.1",
@@ -26,6 +25,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@obdeck/contracts": "workspace:*",
     "@nestjs/testing": "^12.6.3",
     "@testcontainers/postgresql": "^12.2.2",
     "@types/express": "^5.0.6",

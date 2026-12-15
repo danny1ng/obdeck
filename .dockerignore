@@ -1,0 +1,11 @@
+**/node_modules
+**/dist
+**/.env
+**/test-results
+**/playwright-report
+**/.terraform
+**/*.tfstate*
+.git
+docs
+infra
+!infra/nginx.conf
