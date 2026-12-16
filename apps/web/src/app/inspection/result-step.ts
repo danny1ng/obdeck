@@ -1,15 +1,32 @@
 import { Component, computed, inject, input } from '@angular/core';
 import type { Measurement } from '@obdeck/contracts';
-import { chargingVerdict, coolantVerdict } from '../dashboard/verdict';
+import { chargingVerdict, coolantVerdict, type Verdict } from '../dashboard/verdict';
 import { VerdictLabel } from '../dashboard/verdict-label';
 import { I18n } from '../i18n/i18n';
 import { Input } from '../ui/input';
+import type { CheckRating } from './battery-check';
+import { crankingRating, loadedRating, restRating } from './battery-check';
 import type { Draft } from './draft';
 import { measurementText } from './measurement-text';
 
-const verdictOf = ({ signal, value }: Measurement) => {
+const VOLTAGE_LABELS = new Set(['battery', 'alternator', 'cranking', 'alternatorLoaded']);
+
+const toVerdict = (rating: CheckRating): Verdict | undefined =>
+  rating === 'unknown'
+    ? undefined
+    : {
+        kind: rating === 'good' ? 'ok' : rating === 'weak' ? 'warn' : 'bad',
+        label:
+          rating === 'good' ? 'checkGood' : rating === 'weak' ? 'checkWeak' : 'checkBad',
+      };
+
+const verdictOf = ({ signal, value }: Measurement): Verdict | undefined => {
   if (signal === 'alternator') return chargingVerdict(value);
-  return signal === 'coolant' ? coolantVerdict(value) : undefined;
+  if (signal === 'coolant') return coolantVerdict(value);
+  if (signal === 'battery') return toVerdict(restRating(value));
+  if (signal === 'cranking') return toVerdict(crankingRating(value));
+  if (signal === 'alternatorLoaded') return toVerdict(loadedRating(value));
+  return undefined;
 };
 
 /** Saved readings and what follows from them. */
@@ -97,10 +114,13 @@ export class ResultStep {
       .content()
       .measurements.map((item) => ({
         signal: item.signal,
-        label:
-          item.signal === 'battery' || item.signal === 'alternator'
-            ? this.t(`power.${item.signal}`)
-            : this.t(`signals.${item.signal}`),
+        label: VOLTAGE_LABELS.has(item.signal)
+          ? this.t(
+              `power.${item.signal as 'battery' | 'alternator' | 'cranking' | 'alternatorLoaded'}`,
+            )
+          : this.t(
+              `signals.${item.signal as Exclude<typeof item.signal, 'battery' | 'alternator' | 'cranking' | 'alternatorLoaded'>}`,
+            ),
         text: measurementText(item, this.#i18n),
         verdict: verdictOf(item),
         takenAt: this.#i18n.formatDateTime(item.takenAt),

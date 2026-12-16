@@ -36,6 +36,36 @@ function toBytes(hex: string): number[] | undefined {
   return (hex.match(/../g) ?? []).map((pair) => Number.parseInt(pair, 16));
 }
 
+/**
+ * Puts answers together that did not fit into one CAN frame. The adapter prints the length,
+ * then numbered frames: `014`, `0:490201…`, `1:…`. Without headers the frames of two control
+ * units look alike, so anything but one complete sequence after the other is refused.
+ */
+function joinFrames(lines: readonly string[]): string[] | undefined {
+  const messages: string[] = [];
+  let open: { readonly digits: number; text: string; next: number } | undefined;
+  for (const line of lines) {
+    if (/^[0-9A-F]{3}$/.test(line)) {
+      if (open) return undefined;
+      open = { digits: Number.parseInt(line, 16) * 2, text: '', next: 0 };
+      continue;
+    }
+    const frame = /^([0-9A-F]):([0-9A-F]*)$/.exec(line);
+    if (!frame) {
+      messages.push(line);
+      continue;
+    }
+    if (!open || Number.parseInt(frame[1]!, 16) !== open.next) return undefined;
+    open.text += frame[2]!;
+    open.next = (open.next + 1) % 16;
+    if (open.text.length >= open.digits) {
+      messages.push(open.text.slice(0, open.digits));
+      open = undefined;
+    }
+  }
+  return open ? undefined : messages;
+}
+
 /** Parses everything the adapter sent for one command, without the `>` prompt. */
 export function parseResponse(command: ElmCommand, raw: string): ElmResult {
   const lines = raw
@@ -46,9 +76,10 @@ export function parseResponse(command: ElmCommand, raw: string): ElmResult {
 
   const isObd = !command.startsWith('AT');
   if (isObd) {
-    const prefix = `41${command.slice(2)}`;
-    const payloads = lines
-      .map((line) => stripProgress(compact(line)))
+    // The answer repeats the request with 0x40 added to the service.
+    const prefix = `4${command.slice(1)}`;
+    const messages = joinFrames(lines.map((line) => stripProgress(compact(line))));
+    const payloads = (messages ?? [])
       .filter((line) => line.startsWith(prefix))
       .map((line) => toBytes(line.slice(prefix.length)))
       .filter((bytes) => bytes !== undefined);

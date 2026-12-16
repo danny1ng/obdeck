@@ -27,6 +27,38 @@ describe('parseResponse', () => {
     });
   });
 
+  it('joins an answer of several frames', () => {
+    const raw = '014\r0:490201575657\r1:5A5A5A314B5A36\r2:57303030303031\r\r';
+    const payloads = [[1, ...new TextEncoder().encode('WVWZZZ1KZ6W000001')]];
+    expect(parse('0902', raw)).toEqual({ kind: 'data', payloads });
+    const spaced = raw.replace(/([0-9A-F]{2})(?=[0-9A-F]{2})/g, '$1 ');
+    expect(parse('0902', spaced)).toEqual({ kind: 'data', payloads });
+  });
+
+  it('cuts off the padding of the last frame', () => {
+    const raw = '008\r0:430303010171\r1:0442AAAAAAAAAA\r\r';
+    expect(parse('03', raw)).toEqual({
+      kind: 'data',
+      payloads: [[3, 0x03, 0x01, 0x01, 0x71, 0x04, 0x42]],
+    });
+  });
+
+  it('accepts a short answer of another control unit in between', () => {
+    const raw = '008\r0:430303010171\r4300\r1:0442AAAAAAAAAA\r\r';
+    expect(parse('03', raw)).toMatchObject({ payloads: [[0], { length: 7 }] });
+  });
+
+  it.each([
+    ['a missing frame', '014\r0:490201575657\r2:57303030303031'],
+    ['an incomplete answer', '014\r0:490201575657\r1:5A5A5A314B5A36'],
+    ['mixed answers', '008\r0:430303010171\r008\r0:430303020172\r1:0442\r1:0443'],
+  ])('refuses %s', (_, raw) => {
+    expect(parse(raw.startsWith('014') ? '0902' : '03', raw)).toEqual({
+      kind: 'error',
+      error: 'UNEXPECTED_RESPONSE',
+    });
+  });
+
   it.each([
     ['NO DATA', 'NO_DATA'],
     ['STOPPED', 'STOPPED'],

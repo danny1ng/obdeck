@@ -1,4 +1,4 @@
-import type { Measurement } from '@obdeck/contracts';
+import type { Diagnosis, Measurement } from '@obdeck/contracts';
 import { sql, type SQL } from 'drizzle-orm';
 import {
   foreignKey,
@@ -130,6 +130,7 @@ export const inspections = pgTable(
     complaint: text(),
     conclusion: text(),
     measurements: jsonb().$type<Measurement[]>().notNull().default([]),
+    diagnosis: jsonb().$type<Diagnosis>(),
     revision: integer().notNull(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },

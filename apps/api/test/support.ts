@@ -59,6 +59,7 @@ export const inspectionOf = (
   complaint: 'Starts slowly',
   conclusion: null,
   measurements: [],
+  diagnosis: null,
   baseRevision: 0,
   ...changes,
 });

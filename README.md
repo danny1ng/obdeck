@@ -28,6 +28,11 @@ mileage and complaint, save the readings from the dashboard, write the conclusio
 
 - Drafts save themselves, keep trying without a connection, and ask when the same inspection
   was changed on another device.
+- Trouble codes from the car: stored, pending and permanent lists, freeze frame, readiness
+  self-tests and the VIN, which is compared with the vehicle. Frequent codes get a plain
+  description in all three languages; others are named by system only, never guessed.
+- Battery check in four steps (rest, start, charging, with consumers), rated against common
+  thresholds. It is an indication, not a load test.
 - Values from the emulator are marked as simulated. Outside a demo workshop the API refuses
   them.
 
@@ -175,7 +180,7 @@ Design decisions: [phase 1, dashboard](docs/superpowers/specs/2026-12-15-obdeck-
 ## Roadmap
 
 1. Public server for the API
-2. Inspections: VIN and trouble codes from the car, battery check, offline sync
+2. Inspections: offline sync
 3. Branded customer reports
 4. Operations: monitoring, backups, autoscaling
 

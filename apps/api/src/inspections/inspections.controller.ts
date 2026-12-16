@@ -57,7 +57,10 @@ export class InspectionsController {
     @Res({ passthrough: true }) response: Response,
   ): Promise<Inspection> {
     const isDemo = session.account.workshop.expiresAt !== null;
-    if (!isDemo && input.measurements.some(({ source }) => source === 'emulator')) {
+    const isSimulated = [...input.measurements, input.diagnosis].some(
+      (item) => item?.source === 'emulator',
+    );
+    if (isSimulated && !isDemo) {
       throw new ProblemException('simulated_data');
     }
     const { workshopId } = session;

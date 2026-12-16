@@ -1,4 +1,5 @@
 import { INIT_COMMANDS, signalCommand, toCommand } from './commands';
+import { readDiagnosis, type Diagnosis } from './diagnosis';
 import { ConnectionLostError, ElmClient } from './elm-client';
 import { parseVoltage } from './response';
 import {
@@ -37,6 +38,7 @@ const STALE_AFTER_MS: Record<Priority, number> = {
 };
 const MAX_NO_DATA = 3;
 const VOLTAGE_INTERVAL_MS = 2_000;
+const MAX_SILENCE_MS = 10_000;
 const MASK_BASES = [0x00, 0x20, 0x40] as const;
 
 const INITIAL_STATE: SessionState = {
@@ -58,6 +60,7 @@ export class ObdSession {
   #client: ElmClient | undefined;
   #stopWatching: Unsubscribe | undefined;
   #voltageWatch: symbol | undefined;
+  #onlyVoltage = false;
   #state: SessionState = INITIAL_STATE;
 
   constructor(transport: Transport) {
@@ -97,6 +100,23 @@ export class ObdSession {
     if (this.#state.status !== 'no-vehicle' || !client) return;
     this.#update({ status: 'connecting' });
     await this.#orDisconnect(() => this.#findVehicle(client));
+  }
+
+  /** Reads stored data in between the live values. Needs a `live` session. */
+  async readDiagnosis(): Promise<Diagnosis> {
+    const client = this.#client;
+    if (this.#state.status !== 'live' || !client) {
+      throw new ConnectionLostError('No vehicle connected');
+    }
+    return readDiagnosis((command) => client.send(command));
+  }
+
+  /**
+   * Requests nothing but voltage and engine speed, to see short voltage drops. While the
+   * engine starts, control units may fall silent, which does not end the session then.
+   */
+  focusOnVoltage(on: boolean): void {
+    this.#onlyVoltage = on;
   }
 
   async disconnect(): Promise<void> {
@@ -167,6 +187,11 @@ export class ObdSession {
     const active = new Set(signals);
     const misses = new Map<SignalId, number>();
     for (let cycle = 0; active.size > 0; cycle += 1) {
+      if (this.#onlyVoltage) {
+        await this.#pollVoltage(client, signals);
+        if (this.#isSilent()) active.clear();
+        continue;
+      }
       for (const signal of active) {
         if (cycle % CYCLE[signal.priority] !== 0) continue;
         const result = await client.send(signalCommand(signal));
@@ -188,6 +213,22 @@ export class ObdSession {
       if (cycle % CYCLE.slow === 0) await this.#readVoltage(client);
     }
     this.#enterNoVehicle(client);
+  }
+
+  /** Longer than any start of an engine takes, so the ignition must be off. */
+  #isSilent(): boolean {
+    const { rpm } = this.#state.readings;
+    return rpm !== undefined && performance.now() - rpm.at > MAX_SILENCE_MS;
+  }
+
+  async #pollVoltage(client: ElmClient, signals: readonly Signal[]): Promise<void> {
+    await this.#readVoltage(client);
+    const rpm = signals.find(({ id }) => id === 'rpm');
+    if (!rpm) return;
+    const result = await client.send(signalCommand(rpm));
+    const value =
+      result.kind === 'data' ? decodeSignal(rpm, result.payloads[0] ?? []) : undefined;
+    if (value !== undefined) this.#setReading('rpm', value);
   }
 
   async #readVoltage(client: ElmClient): Promise<void> {

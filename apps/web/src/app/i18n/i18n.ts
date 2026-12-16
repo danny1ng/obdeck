@@ -69,6 +69,14 @@ export class I18n {
     }).format(new Date(iso));
   }
 
+  formatVoltage(volts: number): string {
+    const text = new Intl.NumberFormat(this.#language(), {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1,
+    }).format(volts);
+    return `${text} V`;
+  }
+
   formatNumber(value: number): string {
     return new Intl.NumberFormat(this.#language()).format(value);
   }

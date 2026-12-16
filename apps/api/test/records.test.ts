@@ -5,6 +5,7 @@ import {
   inspection,
   inspectionSummary,
   vehicle,
+  type Diagnosis,
   type Measurement,
 } from '@obdeck/contracts';
 import request from 'supertest';
@@ -12,6 +13,19 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { inspectionOf, ORIGIN, signIn, startApp } from './support';
 
 let app: NestExpressApplication;
+
+const diagnosisFrom = (source: Diagnosis['source']): Diagnosis => ({
+  readAt: '2026-12-15T10:06:00.000Z',
+  source,
+  vin: 'DEM00000000000002',
+  warningLight: true,
+  stored: ['P0301'],
+  pending: [],
+  permanent: null,
+  freezeFrame: { code: 'P0301', values: [{ signal: 'rpm', value: 1_450 }] },
+  monitors: [{ id: 'misfire', complete: true }],
+  distanceSinceClearedKm: 63,
+});
 
 beforeAll(async () => {
   app = await startApp();
@@ -225,6 +239,17 @@ describe('inspections', () => {
     expect((await save(change).expect(200)).body.revision).toBe(2);
   });
 
+  it('keep a diagnosis and refuse impossible codes', async () => {
+    const { agent, car, path, save } = await setup();
+    const diagnosis = diagnosisFrom('adapter');
+    const body = inspectionOf(car.id, { diagnosis });
+    await save(body).expect(201);
+    expect((await agent.get(path)).body.diagnosis).toEqual(diagnosis);
+    expect((await save(body).expect(200)).body.revision).toBe(1);
+    const invalid = { ...diagnosis, stored: ['<b>P0301</b>'] };
+    await save(inspectionOf(car.id, { diagnosis: invalid, baseRevision: 1 })).expect(400);
+  });
+
   it('take simulated values in a demo workshop only', async () => {
     const simulated = (vehicleId: string) =>
       inspectionOf(vehicleId, {
@@ -240,6 +265,9 @@ describe('inspections', () => {
     const { agent, car, path, save } = await setup();
     const refused = await save(simulated(car.id)).expect(422);
     expect(refused.body.code).toBe('simulated_data');
+    await save(inspectionOf(car.id, { diagnosis: diagnosisFrom('emulator') })).expect(
+      422,
+    );
     await agent.get(path).expect(404);
 
     const visitor = request.agent(app.getHttpServer()).set('Origin', ORIGIN);

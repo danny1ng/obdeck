@@ -33,6 +33,7 @@ export class Drafts {
       complaint: null,
       conclusion: null,
       measurements: [],
+      diagnosis: null,
       baseRevision: 0,
     });
     this.#add(inspection);

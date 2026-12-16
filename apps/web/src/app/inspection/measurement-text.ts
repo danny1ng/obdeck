@@ -1,10 +1,20 @@
 import type { Measurement } from '@obdeck/contracts';
+import type { ReadingId } from '@obdeck/obd-core';
 import { formatReading } from '../dashboard/format';
 import type { I18n } from '../i18n/i18n';
 
-/** Battery and alternator are two situations in which the same voltage is measured. */
-const readingOf = (signal: Measurement['signal']) =>
-  signal === 'battery' || signal === 'alternator' ? 'voltage' : signal;
+/** Battery, alternator and both values of the battery check are voltages. */
+export const VOLTAGE_SIGNALS: ReadonlySet<Measurement['signal']> = new Set([
+  'battery',
+  'alternator',
+  'cranking',
+  'alternatorLoaded',
+]);
+
+export const readingOf = (signal: Measurement['signal']): ReadingId =>
+  VOLTAGE_SIGNALS.has(signal)
+    ? 'voltage'
+    : (signal as Exclude<typeof signal, never> & ReadingId);
 
 /** Value with unit, for example `12.5 V`. */
 export function measurementText(

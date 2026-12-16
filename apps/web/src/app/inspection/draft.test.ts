@@ -12,6 +12,7 @@ const stored: Inspection = {
   complaint: null,
   conclusion: null,
   measurements: [],
+  diagnosis: null,
   revision: 1,
   updatedAt: '2026-12-16T10:00:00.000Z',
 };

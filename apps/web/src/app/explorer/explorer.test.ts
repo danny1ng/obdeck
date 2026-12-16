@@ -24,7 +24,7 @@ it('runs commands against the emulator', async () => {
   await user.click(screen.getByRole('button', { name: /ATI/ }));
   expect(await screen.findByText('ATI: ELM327 v1.5')).toBeDefined();
   await user.click(screen.getByRole('button', { name: /0100/ }));
-  expect(await screen.findByText('0100: 1e 39 80 01')).toBeDefined();
+  expect(await screen.findByText('0100: 9e 39 80 01')).toBeDefined();
 
   await user.click(screen.getByRole('button', { name: 'Disconnect' }));
   expect((await screen.findByRole('status')).textContent).toBe('Not connected');

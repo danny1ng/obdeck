@@ -29,6 +29,13 @@
       "when": 1797417969539,
       "tag": "0003_inspection_screens",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797420623165,
+      "tag": "0004_diagnosis",
+      "breakpoints": true
     }
   ]
 }

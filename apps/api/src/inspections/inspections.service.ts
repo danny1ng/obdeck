@@ -32,7 +32,8 @@ function hasContent(stored: Row, content: InspectionContent): boolean {
     stored.mileageKm === content.mileageKm &&
     stored.complaint === content.complaint &&
     stored.conclusion === content.conclusion &&
-    isDeepStrictEqual(stored.measurements, content.measurements)
+    isDeepStrictEqual(stored.measurements, content.measurements) &&
+    isDeepStrictEqual(stored.diagnosis, content.diagnosis)
   );
 }
 

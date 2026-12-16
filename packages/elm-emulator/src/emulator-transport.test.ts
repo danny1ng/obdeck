@@ -28,10 +28,10 @@ async function setup() {
 
 it('echoes and uses spaces until told otherwise', async () => {
   const send = await setup();
-  expect(await send('0100')).toBe('0100\rSEARCHING...\r41 00 1E 39 80 01\r\r>');
+  expect(await send('0100')).toBe('0100\rSEARCHING...\r41 00 9E 39 80 01\r\r>');
   await send('ATE0');
   await send('ATS0');
-  expect(await send('0100')).toBe('41001E398001\r\r>');
+  expect(await send('0100')).toBe('41009E398001\r\r>');
 });
 
 it('answers ? to unknown commands', async () => {

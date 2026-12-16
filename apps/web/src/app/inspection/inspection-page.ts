@@ -16,19 +16,31 @@ import { Button } from '../ui/button';
 import { LoadFailed } from '../ui/load-failed';
 import { vehicleName } from '../workshop/vehicle-name';
 import { Drafts } from './drafts';
+import { BatteryStep } from './battery-step';
+import { CodesStep } from './codes-step';
 import { IntakeStep } from './intake-step';
 import { LiveStep } from './live-step';
 import { mergeMeasurements, takeMeasurements } from './measurements';
 import { ResultStep } from './result-step';
 import { SaveState } from './save-state';
 
-const STEPS = ['intake', 'live', 'result'] as const;
+const STEPS = ['intake', 'live', 'battery', 'codes', 'result'] as const;
 type Step = (typeof STEPS)[number];
 
-/** One visit, in three steps. Shows nothing about other customers. */
+/** One visit, step by step. Shows nothing about other customers. */
 @Component({
   selector: 'app-inspection-page',
-  imports: [Button, IntakeStep, LiveStep, LoadFailed, ResultStep, RouterLink, SaveState],
+  imports: [
+    BatteryStep,
+    Button,
+    CodesStep,
+    IntakeStep,
+    LiveStep,
+    LoadFailed,
+    ResultStep,
+    RouterLink,
+    SaveState,
+  ],
   host: { class: 'flex min-h-dvh flex-col' },
   templateUrl: './inspection-page.html',
 })
@@ -94,7 +106,15 @@ export class InspectionPage {
   }
 
   protected async next(): Promise<void> {
-    await this.#router.navigate(['/workshop/inspections', this.id(), 'live']);
+    const index = STEPS.indexOf(this.step());
+    const following = STEPS[index + 1];
+    if (following) {
+      await this.#router.navigate(['/workshop/inspections', this.id(), following]);
+    }
+  }
+
+  protected reloadVehicle(): void {
+    this.#vehicleSource.reload();
   }
 
   protected saveReadings(): void {

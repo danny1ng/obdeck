@@ -8,8 +8,21 @@ export type ElmCommand = string & { readonly [allowed]: true };
 export const INIT_COMMANDS = ['ATZ', 'ATE0', 'ATL0', 'ATS0', 'ATH0', 'ATSP0'] as const;
 export const MASK_COMMANDS = ['0100', '0120', '0140'] as const;
 
-const signalText = (signal: Signal) =>
-  `01${signal.pid.toString(16).toUpperCase().padStart(2, '0')}`;
+const pidText = (signal: Signal) =>
+  signal.pid.toString(16).toUpperCase().padStart(2, '0');
+const signalText = (signal: Signal) => `01${pidText(signal)}`;
+
+/** Services that read stored data. Service 04 clears it and must never be added. */
+const DIAGNOSIS_COMMANDS = [
+  '0101',
+  '0131',
+  '03',
+  '07',
+  '0A',
+  '0902',
+  '020200',
+  ...SIGNALS.map((signal) => `02${pidText(signal)}00`),
+];
 
 const ALLOWLIST: ReadonlySet<string> = new Set([
   ...INIT_COMMANDS,
@@ -18,6 +31,7 @@ const ALLOWLIST: ReadonlySet<string> = new Set([
   'ATRV',
   ...MASK_COMMANDS,
   ...SIGNALS.map(signalText),
+  ...DIAGNOSIS_COMMANDS,
 ]);
 
 export class CommandNotAllowedError extends Error {

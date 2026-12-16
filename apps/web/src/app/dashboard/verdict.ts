@@ -12,7 +12,10 @@ export interface Verdict {
     | 'engineOff'
     | 'cranking'
     | 'warmingUp'
-    | 'overheating';
+    | 'overheating'
+    | 'checkGood'
+    | 'checkWeak'
+    | 'checkBad';
 }
 
 export const CHARGING_RANGE = { from: 13.5, to: 14.8 } as const;

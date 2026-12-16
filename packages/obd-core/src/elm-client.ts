@@ -27,7 +27,8 @@ const GRACE_MS = 2_000;
 function timeoutFor(command: ElmCommand): number {
   if (command === 'ATZ') return 5_000;
   if (command === '0100') return 15_000;
-  return 2_000;
+  // Stored data arrives in several parts, and several control units may answer.
+  return command.startsWith('AT') || command.startsWith('01') ? 2_000 : 5_000;
 }
 
 /** Sends one command at a time and waits for the `>` prompt. */

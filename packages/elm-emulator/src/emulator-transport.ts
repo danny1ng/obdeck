@@ -1,5 +1,12 @@
 import type { SignalId, Transport, Unsubscribe } from '@obdeck/obd-core';
-import { coldStartAt, driveAt, type VehicleSnapshot } from './vehicle';
+import {
+  CARS,
+  CRANKING_MS,
+  snapshotOf,
+  type Car,
+  type CarId,
+  type VehicleSnapshot,
+} from './vehicle';
 
 export type Scenario =
   | 'drive'
@@ -10,6 +17,7 @@ export type Scenario =
   | 'connection-loss';
 
 export interface EmulatorOptions {
+  readonly car?: CarId;
   readonly scenario?: Scenario;
   readonly latencyMs?: number;
   /** Begin with the engine off and start it, also after the ignition was off. */
@@ -38,18 +46,67 @@ const ENCODERS: Readonly<Record<string, readonly [SignalId, (value: number) => s
     '0105': ['coolant', (value) => byte(value + 40)],
   };
 
-/** PIDs 04-07, 0B-0D, 10, 11 and 20 / 40 / none. */
+/** PIDs 01, 04-07, 0B-0D, 10, 11 and 20 / 31 and 40 / none. */
 const MASKS: Readonly<Record<string, string>> = {
-  '0100': '1E398001',
-  '0120': '00000001',
+  '0100': '9E398001',
+  '0120': '00008001',
   '0140': '00000000',
 };
 
 const LOSS_AFTER_COMMANDS = 40;
+const COLD_START_MS = 5_000;
+
+/** A CAN answer: the number of codes, then the codes. */
+const codeList = (service: string, codes: readonly string[]) =>
+  service + byte(codes.length) + codes.join('');
+
+function freezeFrameAnswer(car: Car, pid: string): string | undefined {
+  if (!car.freezeFrame) return pid === '02' ? '4202000000' : undefined;
+  if (pid === '02') return `420200${car.freezeFrame.code}`;
+  const encoder = ENCODERS[`01${pid}`];
+  return encoder && `42${pid}00${encoder[1](car.freezeFrame.values[encoder[0]])}`;
+}
+
+/** The whole answer of the engine control unit in hex, or `undefined` for no data. */
+function storedData(car: Car, command: string): string | undefined {
+  switch (command) {
+    case '0101':
+      return `4101${car.status}`;
+    case '0131':
+      return `4131${word(car.distanceSinceClearedKm)}`;
+    case '03':
+      return codeList('43', car.stored);
+    case '07':
+      return codeList('47', car.pending);
+    case '0A':
+      return codeList('4A', car.permanent);
+    case '0902':
+      return `490201${Array.from(new TextEncoder().encode(car.vin), byte).join('')}`;
+    default:
+      return freezeFrameAnswer(car, command.slice(2, 4));
+  }
+}
+
+const isStoredData = (command: string) =>
+  /^(0101|0131|03|07|0A|0902|02..00)$/.test(command);
+
+/** Up to seven bytes fit into one CAN frame. Longer answers are split and numbered. */
+function toLines(hex: string, spaces: boolean): string {
+  const spaced = (text: string) => (spaces ? text.replace(/..(?=.)/g, '$& ') : text);
+  if (hex.length <= 14) return spaced(hex);
+  const length = (hex.length / 2).toString(16).toUpperCase().padStart(3, '0');
+  const frames = [hex.slice(0, 12), ...(hex.slice(12).match(/.{1,14}/g) ?? [])];
+  const numbered = frames.map((frame, index) => {
+    const data = index === 0 ? frame : frame.padEnd(14, 'A');
+    return `${(index % 16).toString(16).toUpperCase()}:${spaces ? ' ' : ''}${spaced(data)}`;
+  });
+  return [length, ...numbered].join('\r');
+}
 
 /** Behaves like an ELM327 adapter plugged into a car, at byte level. */
 export class EmulatorTransport implements Transport {
   readonly #scenario: Scenario;
+  readonly #car: Car;
   readonly #latencyMs: number;
   readonly #coldStart: boolean;
   readonly #dataListeners = new Set<(chunk: Uint8Array) => void>();
@@ -57,7 +114,10 @@ export class EmulatorTransport implements Transport {
   readonly #encoder = new TextEncoder();
   readonly #decoder = new TextDecoder();
   #connected = false;
-  #startedAt = 0;
+  /** When the starter begins to turn, or `undefined` while the engine stays off. */
+  #startsAt: number | undefined;
+  #idle = false;
+  #consumers = false;
   #echo = true;
   #spaces = true;
   #searched = false;
@@ -68,10 +128,12 @@ export class EmulatorTransport implements Transport {
 
   constructor({
     scenario = 'drive',
+    car = 'healthy',
     latencyMs = 40,
     coldStart = false,
   }: EmulatorOptions = {}) {
     this.#scenario = scenario;
+    this.#car = CARS[car];
     this.#latencyMs = latencyMs;
     this.#coldStart = coldStart;
     this.#ignition = scenario !== 'ignition-off';
@@ -79,14 +141,25 @@ export class EmulatorTransport implements Transport {
 
   /** Switching the ignition off stops the engine; the adapter stays powered. */
   setIgnition(on: boolean): void {
-    if (on && !this.#ignition) this.#startedAt = performance.now();
+    if (on && !this.#ignition) this.#scheduleStart();
     this.#ignition = on;
     this.#searched = false;
   }
 
+  /** Starts the engine, which then idles, or stops it with the ignition still on. */
+  setEngine(on: boolean): void {
+    this.#startsAt = on ? performance.now() : undefined;
+    this.#idle = true;
+  }
+
+  /** Headlights, rear window heater and blower. */
+  setConsumers(on: boolean): void {
+    this.#consumers = on;
+  }
+
   connect(): Promise<void> {
     this.#connected = true;
-    this.#startedAt = performance.now();
+    this.#scheduleStart();
     this.#commandCount = 0;
     this.#reset();
     return Promise.resolve();
@@ -134,6 +207,12 @@ export class EmulatorTransport implements Transport {
     return () => this.#disconnectListeners.delete(listener);
   }
 
+  #scheduleStart(): void {
+    const delay = this.#coldStart ? COLD_START_MS : -CRANKING_MS;
+    this.#startsAt = performance.now() + delay;
+    this.#idle = false;
+  }
+
   #reset(): void {
     this.#echo = true;
     this.#spaces = true;
@@ -177,20 +256,29 @@ export class EmulatorTransport implements Transport {
   #answerObd(command: string): string {
     const mask = MASKS[command];
     const encoder = ENCODERS[command];
-    if (mask === undefined && encoder === undefined) return '?';
+    const isStored = isStoredData(command);
+    if (mask === undefined && encoder === undefined && !isStored) return '?';
     const search = this.#searched ? '' : 'SEARCHING...\r';
     if (!this.#ignition) return `${search}UNABLE TO CONNECT`;
     this.#searched = true;
     if (this.#scenario === 'unsupported-pid' && command === '0110') return 'NO DATA';
+
     const data = mask ?? (encoder ? encoder[1](this.#vehicle()[encoder[0]]) : '');
-    const hex = `41${command.slice(2)}${data}`;
-    return search + (this.#spaces ? hex.replace(/..(?=.)/g, '$& ') : hex);
+    const hex = isStored
+      ? storedData(this.#car, command)
+      : `41${command.slice(2)}${data}`;
+    return search + (hex === undefined ? 'NO DATA' : toLines(hex, this.#spaces));
   }
 
   #vehicle(): VehicleSnapshot {
-    const elapsed = performance.now() - this.#startedAt;
-    const snapshot = this.#coldStart ? coldStartAt(elapsed) : driveAt(elapsed);
-    return this.#ignition ? snapshot : { ...snapshot, voltage: 12.4 };
+    const snapshot = snapshotOf(this.#car, {
+      sinceStartMs:
+        this.#startsAt === undefined ? undefined : performance.now() - this.#startsAt,
+      idle: this.#idle,
+      consumers: this.#consumers,
+    });
+    if (this.#ignition) return snapshot;
+    return { ...snapshot, voltage: this.#car.electrics.resting - 0.1 };
   }
 
   #respond(text: string, delayMs: number): void {

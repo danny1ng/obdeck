@@ -109,6 +109,10 @@ export const measurement = z.object({
     'maf',
     'stft1',
     'ltft1',
+    /** Lowest voltage while the engine started. */
+    'cranking',
+    /** Voltage while the engine runs and lights, heater and blower are on. */
+    'alternatorLoaded',
   ]),
   value: z
     .number()
@@ -126,6 +130,50 @@ const measurements = z
   })
   .default([]);
 
+const troubleCode = z.string().regex(/^[PCBU][0-3][0-9A-F]{3}$/);
+const troubleCodes = z.array(troubleCode).max(200).nullable().meta({
+  description: 'Empty if the car reported none, null if it gave no usable answer',
+});
+
+/** Everything that was stored in the car at one moment. */
+export const diagnosis = z.object({
+  readAt: timestamp,
+  source: z.enum(['adapter', 'emulator']),
+  vin: vin.nullable(),
+  warningLight: z.boolean().nullable(),
+  stored: troubleCodes,
+  pending: troubleCodes,
+  permanent: troubleCodes,
+  freezeFrame: z
+    .object({
+      code: troubleCode,
+      values: z
+        .array(
+          z.object({
+            signal: z.enum([
+              'rpm',
+              'speed',
+              'load',
+              'throttle',
+              'map',
+              'maf',
+              'stft1',
+              'ltft1',
+              'coolant',
+            ]),
+            value: z.number().min(-1_000).max(100_000),
+          }),
+        )
+        .max(20),
+    })
+    .nullable(),
+  monitors: z
+    .array(z.object({ id: z.string().max(50), complete: z.boolean() }))
+    .max(30)
+    .meta({ description: 'Self-tests the car supports. Clearing codes resets them' }),
+  distanceSinceClearedKm: z.int().min(0).max(65_535).nullable(),
+});
+
 export const inspectionContent = z.object({
   vehicleId: id,
   status: z.enum(['draft', 'completed']),
@@ -134,6 +182,7 @@ export const inspectionContent = z.object({
   complaint: optionalText(5_000),
   conclusion: optionalText(10_000),
   measurements,
+  diagnosis: diagnosis.nullable().default(null),
 });
 
 export const inspectionInput = inspectionContent.extend({
@@ -197,6 +246,7 @@ export type NewVehicleInput = z.output<typeof newVehicleInput>;
 export type Vehicle = z.output<typeof vehicle>;
 export type VehicleQuery = z.output<typeof vehicleQuery>;
 export type Measurement = z.output<typeof measurement>;
+export type Diagnosis = z.output<typeof diagnosis>;
 export type InspectionContent = z.output<typeof inspectionContent>;
 export type InspectionInput = z.output<typeof inspectionInput>;
 export type Inspection = z.output<typeof inspection>;

@@ -1,0 +1,112 @@
+<div class="space-y-2">
+  <h2 class="text-2xl font-semibold">{{ t('batteryCheck.title') }}</h2>
+  <p class="max-w-prose text-dim">{{ t('batteryCheck.note') }}</p>
+</div>
+
+@if (isDemo()) {
+<fieldset class="flex flex-wrap items-center gap-2">
+  <legend class="sr-only">{{ t('batteryCheck.demo') }}</legend>
+  <span class="mr-2 rounded bg-warn px-2.5 font-bold text-[#14100a]">DEMO</span>
+  <button
+    type="button"
+    appButton
+    [disabled]="readOnly()"
+    (click)="store.setEngine(!store.engine())"
+  >
+    {{ t(store.engine() ? 'batteryCheck.demoStopEngine' : 'batteryCheck.demoEngine') }}
+  </button>
+  <button
+    type="button"
+    appButton="quiet"
+    [attr.aria-pressed]="store.consumers()"
+    [disabled]="readOnly()"
+    (click)="store.setConsumers(!store.consumers())"
+  >
+    {{ t('batteryCheck.demoConsumers') }}
+  </button>
+</fieldset>
+} @if (!isConnected()) {
+<p role="alert" class="rounded-md border border-bad p-4">
+  {{ t('diagnosis.noConnection') }}
+</p>
+}
+
+<ol class="grid gap-4 sm:grid-cols-2">
+  @for (card of cards(); track card.id) {
+  <li
+    class="rounded-lg border p-5"
+    [class]="
+        card.state === 'active' ? 'border-trace bg-face' : 'border-line'
+      "
+    [attr.data-testid]="'battery-' + card.id"
+    [attr.aria-current]="card.state === 'active' ? 'step' : null"
+  >
+    <p class="flex items-center gap-2.5 text-lg font-semibold">
+      <span
+        aria-hidden="true"
+        class="size-3 rounded-full"
+        [class]="
+            card.state === 'done'
+              ? 'bg-ok'
+              : card.state === 'active'
+                ? 'border-2 border-trace'
+                : 'border-2 border-dim'
+          "
+      ></span>
+      {{ card.label }}
+    </p>
+    <p class="text-dim">{{ card.hint }}</p>
+    <p class="reading mt-3 text-4xl">{{ card.value ?? '–' }}</p>
+    @if (card.ratingText; as text) {
+    <p class="mt-2 flex items-center gap-2.5">
+      <span
+        aria-hidden="true"
+        class="size-3 shrink-0"
+        [class]="
+              card.rating === 'good'
+                ? 'rounded-full bg-ok'
+                : card.rating === 'weak'
+                  ? 'rotate-45 bg-warn'
+                  : 'bg-bad'
+            "
+      ></span>
+      {{ text }}
+    </p>
+    } @if (card.state === 'active' && card.id === 'charging' && !settled()) {
+    <p class="mt-2 text-dim">{{ t('batteryCheck.measuring') }}</p>
+    } @if (card.state === 'active' && card.id === 'loaded' && !settled()) {
+    <p class="mt-2 text-dim">{{ t('batteryCheck.measuring') }}</p>
+    } @if (card.state === 'active' && card.id === 'start') {
+    <p class="mt-2 text-dim">{{ t('batteryCheck.waiting') }}</p>
+    }
+  </li>
+  }
+</ol>
+
+<div class="flex flex-wrap items-center gap-4">
+  @if (canAdvance()) {
+  <button
+    type="button"
+    appButton="primary"
+    class="min-h-12 px-6 text-lg"
+    (click)="advance()"
+  >
+    {{ t('batteryCheck.consumersOn') }}
+  </button>
+  } @if (canSave()) {
+  <button
+    type="button"
+    appButton="primary"
+    class="min-h-12 px-6 text-lg"
+    (click)="finish()"
+  >
+    {{ t('batteryCheck.save') }}
+  </button>
+  } @if (hasResult()) {
+  <p role="status">{{ t(saved() ? 'batteryCheck.saved' : 'batteryCheck.noRest') }}</p>
+  } @if (hasResult() && !readOnly()) {
+  <button type="button" appButton="quiet" (click)="restart()">
+    {{ t('batteryCheck.restart') }}
+  </button>
+  }
+</div>

@@ -1,7 +1,9 @@
 import { Service, signal } from '@angular/core';
-import { EmulatorTransport } from '@obdeck/elm-emulator';
+import { EmulatorTransport, type CarId } from '@obdeck/elm-emulator';
 import {
+  ConnectionLostError,
   ObdSession,
+  type Diagnosis,
   type ReadingId,
   type SessionState,
   type Transport,
@@ -57,6 +59,9 @@ export class SessionStore {
   readonly #now = signal(0);
   readonly #error = signal<ConnectError | undefined>(undefined);
   readonly #ignition = signal(true);
+  readonly #car = signal<CarId>('healthy');
+  readonly #engine = signal(true);
+  readonly #consumers = signal(false);
 
   readonly mode = this.#mode.asReadonly();
   readonly session = this.#session.asReadonly();
@@ -67,16 +72,40 @@ export class SessionStore {
   readonly error = this.#error.asReadonly();
   /** Ignition of the emulated car. */
   readonly ignition = this.#ignition.asReadonly();
+  /** Which emulated car is plugged in. */
+  readonly car = this.#car.asReadonly();
+  /** Engine runs or is being started; the ignition is on either way. */
+  readonly engine = this.#engine.asReadonly();
+  /** Headlights, rear window heater and blower of the emulated car. */
+  readonly consumers = this.#consumers.asReadonly();
 
   #active: ObdSession | undefined;
   #emulator: EmulatorTransport | undefined;
   #timer: ReturnType<typeof setInterval> | undefined;
 
-  startDemo(): void {
-    const transport = new EmulatorTransport({ coldStart: true });
+  startDemo(car: CarId = 'healthy'): void {
+    const transport = new EmulatorTransport({ coldStart: true, car });
     void this.#open('demo', transport);
     this.#emulator = transport;
+    this.#car.set(car);
     this.#ignition.set(true);
+    this.#engine.set(true);
+    this.#consumers.set(false);
+  }
+
+  /** Picks another emulated car and connects to it. */
+  setCar(car: CarId): void {
+    this.startDemo(car);
+  }
+
+  setEngine(on: boolean): void {
+    this.#emulator?.setEngine(on);
+    this.#engine.set(on);
+  }
+
+  setConsumers(on: boolean): void {
+    this.#emulator?.setConsumers(on);
+    this.#consumers.set(on);
   }
 
   /** Must be called from a user gesture. Resolves with `true` once connected. */
@@ -121,6 +150,18 @@ export class SessionStore {
 
   unplug(): void {
     void this.#emulator?.disconnect();
+  }
+
+  /** Reads stored data from the running car. Resolves with everything it reported. */
+  readDiagnosis(): Promise<Diagnosis> {
+    const session = this.#active;
+    if (!session) return Promise.reject(new ConnectionLostError('Not connected'));
+    return session.readDiagnosis();
+  }
+
+  /** Requests nothing but voltage and engine speed, to catch the drop on start. */
+  focusOnVoltage(on: boolean): void {
+    this.#active?.focusOnVoltage(on);
   }
 
   #open(mode: SessionMode, transport: Transport): Promise<boolean> {

@@ -36,6 +36,15 @@
   <app-intake-step [draft]="draft" [vehicle]="vehicle()" />
   } @case ('live') {
   <app-live-step />
+  } @case ('battery') {
+  <app-battery-step [draft]="draft" [id]="id()" />
+  } @case ('codes') {
+  <app-codes-step
+    [draft]="draft"
+    [id]="id()"
+    [vehicle]="vehicle()"
+    (vehicleChanged)="reloadVehicle()"
+  />
   } @case ('result') {
   <app-result-step [draft]="draft" />
   } }
@@ -45,7 +54,7 @@
   class="sticky bottom-0 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-line bg-panel px-4 py-3 lg:px-8"
 >
   <nav [attr.aria-label]="t('inspection.steps')">
-    <ol class="flex gap-1 text-lg">
+    <ol class="flex flex-wrap gap-1 text-lg">
       @for (item of steps(); track item.name) {
       <li>
         <a
@@ -94,6 +103,24 @@
       (click)="saveReadings()"
     >
       {{ t('inspection.saveReadings') }}
+    </button>
+    } @case ('battery') {
+    <button
+      type="button"
+      appButton="primary"
+      class="min-h-12 px-6 text-lg max-sm:w-full"
+      (click)="next()"
+    >
+      {{ t('inspection.next') }}
+    </button>
+    } @case ('codes') {
+    <button
+      type="button"
+      appButton="primary"
+      class="min-h-12 px-6 text-lg max-sm:w-full"
+      (click)="next()"
+    >
+      {{ t('inspection.next') }}
     </button>
     } @case ('result') {
     <button

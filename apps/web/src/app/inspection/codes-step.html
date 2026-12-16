@@ -1,0 +1,148 @@
+<div class="space-y-2">
+  <h2 class="text-2xl font-semibold">{{ t('diagnosis.title') }}</h2>
+</div>
+
+@if (isDemo()) {
+<fieldset class="flex flex-wrap items-center gap-2">
+  <legend class="sr-only">{{ t('batteryCheck.demo') }}</legend>
+  <span class="mr-2 rounded bg-warn px-2.5 font-bold text-[#14100a]">DEMO</span>
+  @for (car of demoCars; track car.id) {
+  <button
+    type="button"
+    appButton="quiet"
+    [attr.aria-pressed]="store.car() === car.id"
+    (click)="store.setCar(car.id)"
+  >
+    {{ t(car.label) }}
+  </button>
+  }
+</fieldset>
+}
+
+<div class="flex flex-wrap items-center gap-4">
+  <button
+    type="button"
+    appButton="primary"
+    class="min-h-12 px-6 text-lg"
+    [disabled]="reading() || readOnly() || !isConnected()"
+    (click)="read()"
+  >
+    {{ t(reading() ? 'diagnosis.reading' : 'diagnosis.read') }}
+  </button>
+  @if (!isConnected()) {
+  <p role="alert" class="text-dim">
+    {{ t('diagnosis.noConnection') }}
+    <a
+      [routerLink]="['/workshop/inspections', id(), 'live']"
+      class="ml-2 underline underline-offset-4"
+      >{{ t('inspection.live') }}</a
+    >
+  </p>
+  }
+</div>
+
+@if (error(); as error) {
+<p role="alert" class="rounded-md border border-bad p-4">{{ t(error) }}</p>
+} @if (record(); as record) {
+<p class="text-dim">{{ t('diagnosis.savedAt', { date: formatDate(record.readAt) }) }}</p>
+@if (record.source === 'emulator') {
+<p class="text-dim">{{ t('diagnosis.simulated') }}</p>
+}
+
+<dl class="grid gap-5 sm:grid-cols-2">
+  <div>
+    <dt class="text-dim">{{ t('diagnosis.warningLight') }}</dt>
+    <dd class="text-xl font-semibold">
+      {{ t(record.warningLight ? 'diagnosis.warningLightOn' : 'diagnosis.warningLightOff')
+      }}
+    </dd>
+  </div>
+  <div>
+    <dt class="text-dim">{{ t('diagnosis.distanceSinceCleared') }}</dt>
+    <dd class="text-xl" data-testid="distance-since-cleared">
+      {{ record.distanceSinceClearedKm === null ? '–' : record.distanceSinceClearedKm + '
+      km' }}
+    </dd>
+  </div>
+</dl>
+
+@if (vinInfo(); as vin) {
+<div class="space-y-2" data-testid="vin-state">
+  @if (vin.kind === 'match') {
+  <p class="flex items-center gap-2.5">
+    <span aria-hidden="true" class="size-3 rounded-full bg-ok"></span>
+    {{ vin.text }}
+  </p>
+  } @else if (vin.kind === 'differ') {
+  <p role="alert" class="rounded-md border border-warn p-4">{{ vin.text }}</p>
+  } @else if (vin.kind === 'missing') {
+  <p class="text-dim">{{ vin.text }}</p>
+  } @else if (vin.kind === 'unknown') {
+  <p>VIN: {{ vin.text }}</p>
+  @if (canTakeVin()) {
+  <button type="button" appButton (click)="takeVin()">
+    {{ t('diagnosis.takeVin') }}
+  </button>
+  } }
+</div>
+}
+
+<div class="grid gap-6 md:grid-cols-3">
+  @for (list of lists(); track list.key) {
+  <section class="space-y-3" [attr.data-testid]="'codes-' + list.key">
+    <h3 class="text-lg font-semibold">{{ list.label }}</h3>
+    @if (list.unsupported) {
+    <p class="text-dim">{{ t('diagnosis.unsupported') }}</p>
+    } @else if (list.none) {
+    <p class="text-dim">{{ t('diagnosis.none') }}</p>
+    } @else {
+    <ul class="space-y-3">
+      @for (row of list.rows; track row.code) {
+      <li>
+        <p class="font-mono text-xl font-semibold">{{ row.code }}</p>
+        <p class="text-dim">{{ row.system }}</p>
+        @if (row.description; as description) {
+        <p>{{ description }}</p>
+        }
+      </li>
+      }
+    </ul>
+    }
+  </section>
+  }
+</div>
+
+@if (record.freezeFrame; as frame) {
+<section class="space-y-3" data-testid="freeze-frame">
+  <h3 class="text-lg font-semibold">
+    {{ t('diagnosis.freezeFrame') }} · <span class="font-mono">{{ frame.code }}</span>
+  </h3>
+  <dl class="grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-3">
+    @for (row of freezeRows(); track row.label) {
+    <div>
+      <dt class="text-dim">{{ row.label }}</dt>
+      <dd class="text-xl">{{ row.text }}</dd>
+    </div>
+    }
+  </dl>
+</section>
+} @if (monitors().length > 0) {
+<section class="space-y-3" data-testid="readiness">
+  <h3 class="text-lg font-semibold">{{ t('diagnosis.readiness') }}</h3>
+  <ul class="grid gap-2 sm:grid-cols-2">
+    @for (monitor of monitors(); track monitor.label) {
+    <li class="flex items-center gap-2.5">
+      <span
+        aria-hidden="true"
+        class="size-3 shrink-0"
+        [class]="monitor.complete ? 'rounded-full bg-ok' : 'rotate-45 bg-warn'"
+      ></span>
+      <span>{{ monitor.label }}</span>
+      <span class="text-dim">
+        {{ t(monitor.complete ? 'diagnosis.complete' : 'diagnosis.incomplete') }}
+      </span>
+    </li>
+    }
+  </ul>
+</section>
+} }
