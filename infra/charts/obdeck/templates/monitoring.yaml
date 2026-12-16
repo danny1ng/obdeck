@@ -1,0 +1,98 @@
+{{- if .Values.monitoring.enabled }}
+{{/* Scraping only: the API and the worker both serve Prometheus metrics on port 9460. */}}
+{{- range $component := list "api" "worker" }}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ $.Release.Name }}-{{ $component }}
+  labels:
+    {{- include "obdeck.labels" $ | nindent 4 }}
+    release: {{ $.Values.monitoring.release }}
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ $.Release.Name }}-{{ $component }}-metrics
+  endpoints:
+    - port: metrics
+      path: /metrics
+      interval: 15s
+{{- end }}
+{{- range $component := list "api" "worker" }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $.Release.Name }}-{{ $component }}-metrics
+  labels:
+    {{- include "obdeck.labels" $ | nindent 4 }}
+    app.kubernetes.io/name: {{ $.Release.Name }}-{{ $component }}-metrics
+spec:
+  selector:
+    app.kubernetes.io/name: {{ $.Release.Name }}-{{ $component }}
+  ports:
+    - name: metrics
+      port: 9460
+      targetPort: metrics
+{{- end }}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ .Release.Name }}
+  labels:
+    {{- include "obdeck.labels" . | nindent 4 }}
+    release: {{ .Values.monitoring.release }}
+spec:
+  groups:
+    - name: obdeck
+      rules:
+        - alert: ObdeckApiDown
+          expr: up{service=~"{{ .Release.Name }}-api.*"} == 0
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: OBDeck API is unreachable by Prometheus
+        - alert: ObdeckApiErrors
+          expr: |
+            sum(rate(obdeck_http_requests_total{status="5xx"}[5m]))
+            /
+            sum(rate(obdeck_http_requests_total[5m])) > 0.05
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: More than 5% of API requests fail with 5xx
+        - alert: ObdeckApiSlow
+          expr: |
+            histogram_quantile(0.95, sum by (le) (rate(obdeck_http_request_duration_seconds_bucket[5m]))) > 1
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: 95% of API requests take longer than one second
+        - alert: ObdeckDatabaseUnavailable
+          expr: up{job="{{ .Release.Name }}-db"} == 0
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: PostgreSQL of OBDeck does not answer Prometheus
+        - alert: ObdeckQueueStuck
+          expr: kube_job_status_failed{namespace="{{ .Release.Namespace }}", job_name=~"{{ .Release.Name }}-backup.*"} > 0
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: A database backup job failed
+        - alert: ObdeckNoBackup
+          expr: |
+            time() - max(cnpg_collector_last_failed_backup{namespace="{{ .Release.Namespace }}"}) > 0
+            and on() absent(cnpg_collector_last_successful_backup)
+          for: 15m
+          labels:
+            severity: critical
+          annotations:
+            summary: No successful database backup is known
+{{- end }}

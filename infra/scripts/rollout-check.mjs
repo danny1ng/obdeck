@@ -42,7 +42,11 @@ const clients = Array.from({ length: CLIENTS }, async (_, index) => {
   }
 });
 
-const deployments = ['deployment/obdeck-api', 'deployment/obdeck-web'];
+const deployments = [
+  'deployment/obdeck-api',
+  'deployment/obdeck-web',
+  'deployment/obdeck-worker',
+];
 await kubectl('rollout', 'restart', ...deployments);
 for (const deployment of deployments) {
   await kubectl('rollout', 'status', deployment, '--timeout=3m');

@@ -1,0 +1,4 @@
+apiVersion: v2
+name: backup
+description: S3-compatible object storage for database backups
+version: 0.1.0

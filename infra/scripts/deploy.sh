@@ -14,6 +14,7 @@ k3d image import --cluster obdeck "obdeck-api:${tags[api]}" "obdeck-web:${tags[w
 
 helm upgrade obdeck infra/charts/obdeck \
   --install --kube-context k3d-obdeck --namespace obdeck \
+  --values infra/charts/obdeck/values-local.yaml \
   --set "api.tag=${tags[api]}" --set "web.tag=${tags[web]}" \
   --rollback-on-failure --timeout 5m
 

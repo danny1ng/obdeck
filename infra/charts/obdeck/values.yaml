@@ -12,10 +12,26 @@ image:
 web:
   tag: ''
   replicas: 2
+  autoscaling:
+    enabled: false
+    minReplicas: 2
+    maxReplicas: 3
+    targetCpu: 70
 
 api:
   tag: ''
   replicas: 2
+  autoscaling:
+    enabled: false
+    minReplicas: 2
+    maxReplicas: 4
+    targetCpu: 60
 
 database:
   cluster: obdeck-db
+
+monitoring:
+  # ServiceMonitor, Service and alert rules; needs the Prometheus Operator CRDs.
+  enabled: false
+  # Label the Prometheus instance selects rules and monitors by.
+  release: monitoring

@@ -27,6 +27,9 @@ spec:
             {{- include "obdeck.databaseEnv" (dict "root" . "user" "api" "variable" "DATABASE_URL") | nindent 12 }}
             - name: WEB_ORIGIN
               value: {{ .Values.origin }}
+          ports:
+            - name: metrics
+              containerPort: 9460
           resources:
             requests:
               cpu: 50m

@@ -1,0 +1,7 @@
+# RustFS, an S3-compatible object store under Apache 2.0. MinIO images are no longer
+# published; Barman Cloud only speaks S3, so any compatible store would do.
+image: rustfs/rustfs:1.0.7
+bucket: obdeck-backups
+storage: 2Gi
+# Secret with RUSTFS_ACCESS_KEY and RUSTFS_SECRET_KEY.
+credentialsSecret: obdeck-backup-credentials

@@ -1,0 +1,13 @@
+{{- if .Values.backup.enabled }}
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  name: {{ .Release.Name }}
+spec:
+  # Daily base backup; WAL files stream continuously, so any second in between is recoverable.
+  schedule: {{ .Values.backup.schedule | quote }}
+  immediate: false
+  backupOwnerReference: self
+  cluster:
+    name: {{ .Release.Name }}
+{{- end }}

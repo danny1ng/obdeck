@@ -27,9 +27,11 @@ database.
 
 ## Backups and restore
 
-- CloudNativePG object store backups: a MinIO instance in the cluster (local) holds WAL and
-  base backups of the database through Barman Cloud. Daily base backup at 02:30 and WAL
-  archiving give point-in-time recovery.
+- CloudNativePG object store backups: a RustFS instance (S3-compatible, Apache 2.0; MinIO
+  images are no longer published) in the cluster holds WAL and base backups of the database
+  through Barman Cloud. Daily base backup at 02:30 and WAL archiving give point-in-time
+  recovery. Native Barman Cloud support in CNPG is marked deprecated for 1.32; moving to the
+  Barman Cloud plugin is the next step when the operator is upgraded.
 - `pnpm k8s:backup-check` proves it: it creates a canary row, waits for the WAL to arrive,
   restores the latest backup into a temporary cluster, and checks that the canary is there.
   It fails loudly if no fresh backup exists.

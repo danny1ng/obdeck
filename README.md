@@ -160,6 +160,25 @@ single server would do; Kubernetes is here to show how such a system is operated
 
 A failed migration stops the release before the running version is touched.
 
+## Operations
+
+`pnpm k8s:deploy` also installs the local operational stack through values in
+`infra/charts/obdeck/values-local.yaml`:
+
+- **Monitoring:** kube-prometheus-stack (Prometheus, Alertmanager, Grafana). API and worker
+  serve Prometheus metrics on their own port 9460, scraped by ServiceMonitors. Alert rules
+  cover API down, 5xx rate, latency, database down, failed backups. A Grafana dashboard is
+  provisioned from a ConfigMap. `kubectl --context k3d-obdeck -n monitoring port-forward
+svc/obdeck-monitoring-grafana 3001:80` opens it (user `admin`, password from the secret
+  `obdeck-monitoring-grafana`, key `admin-password`).
+- **Autoscaling:** HorizontalPodAutoscaler for API (2 to 4 replicas, CPU 60%) and web
+  (2 to 3, CPU 70%). The worker stays at one replica: jobs are claimed exclusively.
+- **Backups:** RustFS in namespace `backup` is the S3 store; CloudNativePG streams WAL and
+  takes a daily base backup at 02:30, keeping 14 days. `pnpm k8s:backup-check` proves it:
+  it writes a canary row, takes a fresh backup, restores it into a temporary cluster and
+  verifies the canary. A real server restores by creating a new CNPG `Cluster` with
+  `bootstrap.recovery` and pointing the API at it.
+
 ## How the API protects data
 
 - **PostgreSQL separates the workshops, not only the code.** Row level security hides
@@ -175,7 +194,11 @@ Design decisions: [phase 1, dashboard](docs/superpowers/specs/2026-12-15-obdeck-
 [API](docs/superpowers/specs/2026-12-15-obdeck-phase-2-api-design.md),
 [Kubernetes](docs/superpowers/specs/2026-12-15-obdeck-phase-2-kubernetes-design.md),
 [Angular](docs/superpowers/specs/2026-12-16-obdeck-angular-design.md),
-[inspections](docs/superpowers/specs/2026-12-16-obdeck-phase-2-inspection-screens-design.md).
+[inspections](docs/superpowers/specs/2026-12-16-obdeck-phase-2-inspection-screens-design.md),
+[diagnosis](docs/superpowers/specs/2026-12-16-obdeck-phase-2-diagnosis-design.md),
+[offline and import](docs/superpowers/specs/2026-12-16-obdeck-phase-2-offline-import-design.md),
+[reports](docs/superpowers/specs/2026-12-16-obdeck-phase-3-reports-design.md),
+[operations](docs/superpowers/specs/2026-12-16-obdeck-phase-4-operations-design.md).
 
 ## Limitations
 

@@ -1,0 +1,11 @@
+# Values a laptop cluster applies on top of the defaults; see infra/scripts/deploy.sh.
+# They turn monitoring and autoscaling on and keep resource requests small.
+monitoring:
+  enabled: true
+  release: obdeck-monitoring
+api:
+  autoscaling:
+    enabled: true
+web:
+  autoscaling:
+    enabled: true

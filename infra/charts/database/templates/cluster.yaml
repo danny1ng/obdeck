@@ -11,6 +11,25 @@ spec:
     initdb:
       database: obdeck
       owner: obdeck
+{{- if .Values.backup.enabled }}
+  backup:
+    retentionPolicy: {{ .Values.backup.retention }}
+    target: prefer-standby
+    barmanObjectStore:
+      destinationPath: s3://{{ .Values.backup.bucket }}
+      endpointURL: {{ .Values.backup.endpointURL }}
+      s3Credentials:
+        accessKeyId:
+          name: {{ .Values.backup.secretName }}
+          key: ACCESS_KEY_ID
+        secretAccessKey:
+          name: {{ .Values.backup.secretName }}
+          key: ACCESS_SECRET_KEY
+      data:
+        compression: gzip
+      wal:
+        compression: gzip
+{{- end }}
   managed:
     roles:
       # Owns nothing and cannot bypass row level security.

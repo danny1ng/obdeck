@@ -2,3 +2,11 @@ instances: 1
 storage: 2Gi
 # Secret with the credentials of the restricted role.
 apiSecret: obdeck-db-api
+
+backup:
+  enabled: false
+  bucket: obdeck-backups
+  endpointURL: http://rustfs.backup.svc:9000
+  secretName: obdeck-db-backup
+  retention: 14d
+  schedule: '30 2 * * *'
