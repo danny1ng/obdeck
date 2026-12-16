@@ -110,8 +110,8 @@ export const endpoints = [
   {
     method: 'POST',
     path: '/vehicles',
-    summary: 'Add a vehicle',
-    body: s.vehicleInput,
+    summary: 'Add a vehicle, together with its customer if needed',
+    body: s.newVehicleInput,
     responses: { 201: s.vehicle },
     errors: [400, 409, 422],
   },
@@ -142,7 +142,7 @@ export const endpoints = [
     path: '/inspections',
     summary: 'List inspections, newest first',
     query: s.inspectionQuery,
-    responses: { 200: s.pageOf(s.inspection) },
+    responses: { 200: s.pageOf(s.inspectionSummary) },
     errors: [400],
   },
   {

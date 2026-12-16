@@ -10,39 +10,42 @@ import {
   Query,
 } from '@nestjs/common';
 import {
+  newVehicleInput,
   vehicleInput,
   vehicleQuery,
+  type NewVehicleInput,
   type Page,
   type Vehicle,
   type VehicleInput,
   type VehicleQuery,
 } from '@obdeck/contracts';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, count, desc, eq } from 'drizzle-orm';
 import type { Session } from '../auth/account.service';
 import { CurrentSession } from '../auth/auth.guard';
 import { ProblemException } from '../common/problem';
+import { everyWordMatches } from '../common/search';
 import { IdPipe, ZodPipe } from '../common/zod-pipe';
 import { Database, violatedConstraint, type Transaction } from '../db/database';
-import { vehicles } from '../db/schema';
+import { customers, vehicles } from '../db/schema';
 
-function toVehicle(row: typeof vehicles.$inferSelect): Vehicle {
-  const { id, customerId, vin, plate, make, model, year, createdAt } = row;
-  return {
-    id,
-    customerId,
-    vin,
-    plate,
-    make,
-    model,
-    year,
-    createdAt: createdAt.toISOString(),
-  };
+const selectVehicles = (tx: Transaction) =>
+  tx
+    .select({ vehicle: vehicles, customerName: customers.name })
+    .from(vehicles)
+    .innerJoin(customers, eq(customers.id, vehicles.customerId));
+
+type Row = Awaited<ReturnType<typeof selectVehicles>>[number];
+
+function toVehicle({ vehicle, customerName }: Row): Vehicle {
+  const { workshopId: _, createdAt, ...fields } = vehicle;
+  return { ...fields, customerName, createdAt: createdAt.toISOString() };
 }
 
-const found = (row: typeof vehicles.$inferSelect | undefined): Vehicle => {
+async function readVehicle(tx: Transaction, id: string | undefined): Promise<Vehicle> {
+  const [row] = id ? await selectVehicles(tx).where(eq(vehicles.id, id)) : [];
   if (!row) throw new ProblemException('not_found');
   return toVehicle(row);
-};
+}
 
 @Controller('vehicles')
 export class VehiclesController {
@@ -55,35 +58,51 @@ export class VehiclesController {
   @Get()
   list(
     @CurrentSession() { workshopId }: Session,
-    @Query(new ZodPipe(vehicleQuery)) { customerId, vin, limit, offset }: VehicleQuery,
+    @Query(new ZodPipe(vehicleQuery)) query: VehicleQuery,
   ): Promise<Page<Vehicle>> {
+    const { customerId, vin, search = '', limit, offset } = query;
     const filter = and(
       customerId === undefined ? undefined : eq(vehicles.customerId, customerId),
       vin === undefined ? undefined : eq(vehicles.vin, vin),
+      everyWordMatches(search, {
+        texts: [vehicles.vin, vehicles.make, vehicles.model, customers.name],
+        plate: vehicles.plate,
+      }),
     );
     return this.#database.forWorkshop(workshopId, async (tx) => {
-      const rows = await tx
-        .select()
-        .from(vehicles)
+      const rows = await selectVehicles(tx)
         .where(filter)
         .orderBy(desc(vehicles.createdAt), desc(vehicles.id))
         .limit(limit)
         .offset(offset);
-      return { items: rows.map(toVehicle), total: await tx.$count(vehicles, filter) };
+      const [counted] = await tx
+        .select({ total: count() })
+        .from(vehicles)
+        .innerJoin(customers, eq(customers.id, vehicles.customerId))
+        .where(filter);
+      return { items: rows.map(toVehicle), total: counted!.total };
     });
   }
 
   @Post()
   create(
     @CurrentSession() { workshopId }: Session,
-    @Body(new ZodPipe(vehicleInput)) input: VehicleInput,
+    @Body(new ZodPipe(newVehicleInput)) input: NewVehicleInput,
   ): Promise<Vehicle> {
-    return this.#save(workshopId, (tx) =>
-      tx
+    const { customer, customerId, ...vehicle } = input;
+    return this.#save(workshopId, async (tx) => {
+      const [owner] = customer
+        ? await tx
+            .insert(customers)
+            .values({ workshopId, ...customer })
+            .returning({ id: customers.id })
+        : [{ id: customerId! }];
+      const [created] = await tx
         .insert(vehicles)
-        .values({ workshopId, ...input })
-        .returning(),
-    );
+        .values({ workshopId, customerId: owner!.id, ...vehicle })
+        .returning({ id: vehicles.id });
+      return created?.id;
+    });
   }
 
   @Get(':id')
@@ -91,10 +110,7 @@ export class VehiclesController {
     @CurrentSession() { workshopId }: Session,
     @Param('id', IdPipe) id: string,
   ): Promise<Vehicle> {
-    return this.#database.forWorkshop(workshopId, async (tx) => {
-      const [row] = await tx.select().from(vehicles).where(eq(vehicles.id, id));
-      return found(row);
-    });
+    return this.#database.forWorkshop(workshopId, (tx) => readVehicle(tx, id));
   }
 
   @Put(':id')
@@ -103,9 +119,14 @@ export class VehiclesController {
     @Param('id', IdPipe) id: string,
     @Body(new ZodPipe(vehicleInput)) input: VehicleInput,
   ): Promise<Vehicle> {
-    return this.#save(workshopId, (tx) =>
-      tx.update(vehicles).set(input).where(eq(vehicles.id, id)).returning(),
-    );
+    return this.#save(workshopId, async (tx) => {
+      const [changed] = await tx
+        .update(vehicles)
+        .set(input)
+        .where(eq(vehicles.id, id))
+        .returning({ id: vehicles.id });
+      return changed?.id;
+    });
   }
 
   @Delete(':id')
@@ -122,11 +143,13 @@ export class VehiclesController {
 
   async #save(
     workshopId: string,
-    write: (tx: Transaction) => Promise<(typeof vehicles.$inferSelect)[]>,
+    /** Resolves with the id of the written vehicle. */
+    write: (tx: Transaction) => Promise<string | undefined>,
   ): Promise<Vehicle> {
     try {
-      const [row] = await this.#database.forWorkshop(workshopId, write);
-      return found(row);
+      return await this.#database.forWorkshop(workshopId, async (tx) =>
+        readVehicle(tx, await write(tx)),
+      );
     } catch (error) {
       const violation = violatedConstraint(error);
       if (violation?.name === 'vehicles_vin_unique')

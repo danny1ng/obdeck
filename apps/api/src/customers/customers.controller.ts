@@ -17,10 +17,11 @@ import {
   type CustomerQuery,
   type Page,
 } from '@obdeck/contracts';
-import { asc, eq, ilike, or } from 'drizzle-orm';
+import { asc, eq } from 'drizzle-orm';
 import type { Session } from '../auth/account.service';
 import { CurrentSession } from '../auth/auth.guard';
 import { ProblemException } from '../common/problem';
+import { alphabetical, anyContains } from '../common/search';
 import { IdPipe, ZodPipe } from '../common/zod-pipe';
 import { Database } from '../db/database';
 import { customers } from '../db/schema';
@@ -48,20 +49,15 @@ export class CustomersController {
     @CurrentSession() { workshopId }: Session,
     @Query(new ZodPipe(customerQuery)) { search, limit, offset }: CustomerQuery,
   ): Promise<Page<Customer>> {
-    const pattern = `%${(search ?? '').replace(/[\\%_]/g, '\\$&')}%`;
     const filter = search
-      ? or(
-          ilike(customers.name, pattern),
-          ilike(customers.phone, pattern),
-          ilike(customers.email, pattern),
-        )
+      ? anyContains([customers.name, customers.phone, customers.email], search)
       : undefined;
     return this.#database.forWorkshop(workshopId, async (tx) => {
       const rows = await tx
         .select()
         .from(customers)
         .where(filter)
-        .orderBy(asc(customers.name), asc(customers.id))
+        .orderBy(asc(alphabetical(customers.name)), asc(customers.id))
         .limit(limit)
         .offset(offset);
       return { items: rows.map(toCustomer), total: await tx.$count(customers, filter) };

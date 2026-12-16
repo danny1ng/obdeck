@@ -1,8 +1,10 @@
+import type { Measurement } from '@obdeck/contracts';
 import { sql, type SQL } from 'drizzle-orm';
 import {
   foreignKey,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgPolicy,
   pgTable,
@@ -97,6 +99,7 @@ export const vehicles = pgTable(
     make: text().notNull(),
     model: text(),
     year: integer(),
+    engine: text(),
     createdAt: createdAt(),
   },
   (table) => [
@@ -126,6 +129,7 @@ export const inspections = pgTable(
     mileageKm: integer(),
     complaint: text(),
     conclusion: text(),
+    measurements: jsonb().$type<Measurement[]>().notNull().default([]),
     revision: integer().notNull(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },

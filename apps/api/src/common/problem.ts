@@ -18,6 +18,7 @@ const DEFINITIONS = {
   vin_taken: [409, 'Another vehicle already has this VIN'],
   outdated_revision: [409, 'The record was changed in the meantime'],
   unknown_reference: [422, 'The linked record does not exist'],
+  simulated_data: [422, 'Simulated values belong in demo workshops only'],
   too_many_requests: [429, 'Too many requests, try again later'],
   http_error: [400, 'The request failed'],
   internal_error: [500, 'Something went wrong'],

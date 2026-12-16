@@ -36,7 +36,12 @@ describe('isolation between workshops', () => {
       await mine.agent.delete(path).expect(404);
       await other.agent.get(path).expect(200);
     }
-    for (const path of ['/api/customers', '/api/vehicles', '/api/inspections']) {
+    for (const path of [
+      '/api/customers',
+      '/api/vehicles',
+      '/api/vehicles?search=opel',
+      '/api/inspections',
+    ]) {
       expect((await mine.agent.get(path).expect(200)).body).toEqual({
         items: [],
         total: 0,

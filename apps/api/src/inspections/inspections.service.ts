@@ -1,15 +1,17 @@
+import { isDeepStrictEqual } from 'node:util';
 import { Injectable } from '@nestjs/common';
 import type {
   Inspection,
   InspectionContent,
   InspectionInput,
   InspectionQuery,
+  InspectionSummary,
   Page,
 } from '@obdeck/contracts';
 import { desc, eq } from 'drizzle-orm';
 import { ProblemException } from '../common/problem';
 import { Database, violatedConstraint, type Transaction } from '../db/database';
-import { inspections } from '../db/schema';
+import { customers, inspections, vehicles } from '../db/schema';
 
 type Row = typeof inspections.$inferSelect;
 
@@ -29,7 +31,8 @@ function hasContent(stored: Row, content: InspectionContent): boolean {
     stored.startedAt.getTime() === Date.parse(content.startedAt) &&
     stored.mileageKm === content.mileageKm &&
     stored.complaint === content.complaint &&
-    stored.conclusion === content.conclusion
+    stored.conclusion === content.conclusion &&
+    isDeepStrictEqual(stored.measurements, content.measurements)
   );
 }
 
@@ -44,19 +47,32 @@ export class InspectionsService {
   list(
     workshopId: string,
     { vehicleId, limit, offset }: InspectionQuery,
-  ): Promise<Page<Inspection>> {
+  ): Promise<Page<InspectionSummary>> {
     const filter =
       vehicleId === undefined ? undefined : eq(inspections.vehicleId, vehicleId);
     return this.#database.forWorkshop(workshopId, async (tx) => {
       const rows = await tx
-        .select()
+        .select({
+          inspection: inspections,
+          vehicle: {
+            make: vehicles.make,
+            model: vehicles.model,
+            plate: vehicles.plate,
+          },
+          customerName: customers.name,
+        })
         .from(inspections)
+        .innerJoin(vehicles, eq(vehicles.id, inspections.vehicleId))
+        .innerJoin(customers, eq(customers.id, vehicles.customerId))
         .where(filter)
         .orderBy(desc(inspections.startedAt), desc(inspections.id))
         .limit(limit)
         .offset(offset);
       return {
-        items: rows.map(toInspection),
+        items: rows.map(({ inspection: row, ...names }) => ({
+          ...toInspection(row),
+          ...names,
+        })),
         total: await tx.$count(inspections, filter),
       };
     });

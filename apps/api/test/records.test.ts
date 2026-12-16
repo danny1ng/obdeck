@@ -1,9 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { customer, inspection, vehicle } from '@obdeck/contracts';
+import {
+  customer,
+  inspection,
+  inspectionSummary,
+  vehicle,
+  type Measurement,
+} from '@obdeck/contracts';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { inspectionOf, signIn, startApp } from './support';
+import { inspectionOf, ORIGIN, signIn, startApp } from './support';
 
 let app: NestExpressApplication;
 
@@ -53,6 +59,17 @@ describe('customers', () => {
     expect(await names('search=%25')).toEqual([1, 'Anna 100%']);
   });
 
+  it('are found and sorted with umlauts', async () => {
+    const { agent, addCustomer } = await signIn(app);
+    for (const name of ['Zander', 'Özdemir', 'anton', 'Berta']) await addCustomer(name);
+    const names = async (query: string) => {
+      const { body } = await agent.get('/api/customers').query(query).expect(200);
+      return body.items.map((item: { name: string }) => item.name);
+    };
+    expect(await names('')).toEqual(['anton', 'Berta', 'Özdemir', 'Zander']);
+    expect(await names(`search=${encodeURIComponent('özd')}`)).toEqual(['Özdemir']);
+  });
+
   it('take their vehicles and inspections with them', async () => {
     const { agent, addVehicle } = await signIn(app);
     const car = await addVehicle();
@@ -80,9 +97,63 @@ describe('vehicles', () => {
     }
     const changed = await agent
       .put(`/api/vehicles/${created.body.id}`)
-      .send({ customerId: owner.id, make: 'VW', model: 'Golf' })
+      .send({ customerId: owner.id, make: 'VW', model: 'Golf', engine: '1.6 TDI CAYC' })
       .expect(200);
-    expect(changed.body).toMatchObject({ model: 'Golf', vin: null });
+    expect(changed.body).toMatchObject({
+      model: 'Golf',
+      vin: null,
+      engine: '1.6 TDI CAYC',
+      customerName: owner.name,
+    });
+  });
+
+  it('are found by any of their details', async () => {
+    const { agent, addCustomer } = await signIn(app);
+    const add = async (owner: string, car: object) =>
+      agent
+        .post('/api/vehicles')
+        .send({ customerId: (await addCustomer(owner)).id, ...car })
+        .expect(201);
+    await add('Jörg Özdemir', { make: 'VW', model: 'Golf', plate: 'B-XX 123' });
+    await add('Anna Beispiel', {
+      make: 'Opel',
+      plate: 'WÜ-A 1',
+      vin: 'DEM00000000000003',
+    });
+
+    const makes = async (search: string) => {
+      const { body } = await agent.get('/api/vehicles').query({ search }).expect(200);
+      expect(body.total).toBe(body.items.length);
+      return body.items.map(({ make }: { make: string }) => make);
+    };
+    for (const search of ['bxx123', 'B XX', 'b-xx123', 'golf özdemir', 'VW']) {
+      expect([search, ...(await makes(search))]).toEqual([search, 'VW']);
+    }
+    for (const search of ['wüa1', 'DEM0000', 'anna']) {
+      expect([search, ...(await makes(search))]).toEqual([search, 'Opel']);
+    }
+    expect(await makes('golf anna')).toEqual([]);
+    expect(await makes('%')).toEqual([]);
+    expect(await makes(' - ')).toEqual([]);
+    expect(await makes(' ')).toHaveLength(2);
+  });
+
+  it('are added together with a new customer or not at all', async () => {
+    const { agent, addVehicle } = await signIn(app);
+    await addVehicle();
+    const car = {
+      make: 'VW',
+      vin: 'DEM00000000000004',
+      customer: { name: 'Clara Probe', phone: '030 23125 014' },
+    };
+    const { body } = await agent.post('/api/vehicles').send(car).expect(201);
+    expect(vehicle.strict().parse(body).customerName).toBe('Clara Probe');
+    const owner = await agent.get(`/api/customers/${body.customerId}`).expect(200);
+    expect(owner.body.phone).toBe('030 23125 014');
+
+    const repeated = await agent.post('/api/vehicles').send(car).expect(409);
+    expect(repeated.body.code).toBe('vin_taken');
+    expect((await agent.get('/api/customers?search=Clara')).body.total).toBe(1);
   });
 
   it('have a unique VIN within the workshop only', async () => {
@@ -121,6 +192,60 @@ describe('inspections', () => {
       expect(inspection.strict().parse(response.body).revision).toBe(1);
     }
     expect((await agent.get(`/api/inspections?vehicleId=${car.id}`)).body.total).toBe(1);
+  });
+
+  it('are listed with the vehicle and its customer', async () => {
+    const { agent, car, save } = await setup();
+    await save(inspectionOf(car.id)).expect(201);
+    const { body } = await agent.get('/api/inspections').expect(200);
+    expect(inspectionSummary.strict().parse(body.items[0])).toMatchObject({
+      vehicle: { make: 'Opel', model: null, plate: null },
+      customerName: 'Anna Beispiel',
+    });
+  });
+
+  it('keep measurements', async () => {
+    const { agent, car, path, save } = await setup();
+    const measurements: Measurement[] = [
+      {
+        signal: 'battery',
+        value: 12.46,
+        takenAt: '2026-12-15T10:05:00.000Z',
+        source: 'adapter',
+      },
+    ];
+    const body = inspectionOf(car.id, { measurements });
+    await save(body).expect(201);
+    expect((await agent.get(path)).body.measurements).toEqual(measurements);
+    expect((await save(body).expect(200)).body.revision).toBe(1);
+    const change = inspectionOf(car.id, {
+      measurements: [{ ...measurements[0]!, value: 12.2 }],
+      baseRevision: 1,
+    });
+    expect((await save(change).expect(200)).body.revision).toBe(2);
+  });
+
+  it('take simulated values in a demo workshop only', async () => {
+    const simulated = (vehicleId: string) =>
+      inspectionOf(vehicleId, {
+        measurements: [
+          {
+            signal: 'battery',
+            value: 12.5,
+            takenAt: '2026-12-15T10:05:00.000Z',
+            source: 'emulator',
+          },
+        ],
+      });
+    const { agent, car, path, save } = await setup();
+    const refused = await save(simulated(car.id)).expect(422);
+    expect(refused.body.code).toBe('simulated_data');
+    await agent.get(path).expect(404);
+
+    const visitor = request.agent(app.getHttpServer()).set('Origin', ORIGIN);
+    await visitor.post('/api/auth/demo').expect(201);
+    const { body } = await visitor.get('/api/vehicles').expect(200);
+    await visitor.put(path).send(simulated(body.items[0].id)).expect(201);
   });
 
   it('count revisions and accept a repeated change', async () => {

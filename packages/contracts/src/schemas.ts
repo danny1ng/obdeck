@@ -69,16 +69,62 @@ export const vehicleInput = z.object({
   make: text(100).min(1),
   model: optionalText(100),
   year: z.int().min(1950).max(2100).nullable().default(null),
+  engine: optionalText(100),
 });
 
-export const vehicle = vehicleInput.extend({ id, createdAt: timestamp });
+/** A new vehicle belongs to a known customer or brings a new one along. */
+export const newVehicleInput = vehicleInput
+  .extend({ customerId: id.optional(), customer: customerInput.optional() })
+  .refine(
+    ({ customerId, customer }) => (customerId === undefined) !== (customer === undefined),
+    { path: ['customerId'], message: 'Give either customerId or customer' },
+  );
+
+export const vehicle = vehicleInput.extend({
+  id,
+  customerName: z.string(),
+  createdAt: timestamp,
+});
 
 export const vehicleQuery = pageQuery.extend({
   customerId: id.optional(),
   vin: vin.optional(),
+  search: text(200)
+    .optional()
+    .meta({ description: 'Part of the plate, VIN, make, model or customer name' }),
 });
 
 /* Inspections */
+
+export const measurement = z.object({
+  signal: z.enum([
+    /** Voltage with the engine off. */
+    'battery',
+    /** Voltage while the engine runs. */
+    'alternator',
+    'coolant',
+    'rpm',
+    'load',
+    'map',
+    'maf',
+    'stft1',
+    'ltft1',
+  ]),
+  value: z
+    .number()
+    .min(-1_000)
+    .max(100_000)
+    .meta({ description: 'In V, °C, rpm, %, kPa or g/s, depending on the signal' }),
+  takenAt: timestamp,
+  source: z.enum(['adapter', 'emulator']),
+});
+
+const measurements = z
+  .array(measurement)
+  .refine((items) => new Set(items.map(({ signal }) => signal)).size === items.length, {
+    message: 'Each signal may appear only once',
+  })
+  .default([]);
 
 export const inspectionContent = z.object({
   vehicleId: id,
@@ -87,6 +133,7 @@ export const inspectionContent = z.object({
   mileageKm: z.int().min(0).max(5_000_000).nullable().default(null),
   complaint: optionalText(5_000),
   conclusion: optionalText(10_000),
+  measurements,
 });
 
 export const inspectionInput = inspectionContent.extend({
@@ -100,6 +147,12 @@ export const inspection = inspectionContent.extend({
   id,
   revision: z.int().min(1),
   updatedAt: timestamp,
+});
+
+/** List entry, with what is needed to recognize the car. */
+export const inspectionSummary = inspection.extend({
+  vehicle: vehicle.pick({ make: true, model: true, plate: true }),
+  customerName: z.string(),
 });
 
 export const inspectionQuery = pageQuery.extend({ vehicleId: id.optional() });
@@ -118,6 +171,7 @@ export const problem = z.object({
     'vin_taken',
     'unknown_reference',
     'outdated_revision',
+    'simulated_data',
     'too_many_requests',
     'http_error',
     'internal_error',
@@ -139,11 +193,14 @@ export type CustomerInput = z.output<typeof customerInput>;
 export type Customer = z.output<typeof customer>;
 export type CustomerQuery = z.output<typeof customerQuery>;
 export type VehicleInput = z.output<typeof vehicleInput>;
+export type NewVehicleInput = z.output<typeof newVehicleInput>;
 export type Vehicle = z.output<typeof vehicle>;
 export type VehicleQuery = z.output<typeof vehicleQuery>;
+export type Measurement = z.output<typeof measurement>;
 export type InspectionContent = z.output<typeof inspectionContent>;
 export type InspectionInput = z.output<typeof inspectionInput>;
 export type Inspection = z.output<typeof inspection>;
+export type InspectionSummary = z.output<typeof inspectionSummary>;
 export type InspectionQuery = z.output<typeof inspectionQuery>;
 export type Problem = z.output<typeof problem>;
 export type ProblemCode = Problem['code'];

@@ -12,7 +12,10 @@ declare module 'vitest' {
 
 /** One database for all test files. Each test works in its own workshop. */
 export default async function setup(project: TestProject) {
-  const container = await new PostgreSqlContainer('postgres:18-alpine').start();
+  // CloudNativePG creates databases with the C locale, which knows no umlauts.
+  const container = await new PostgreSqlContainer('postgres:18-alpine')
+    .withEnvironment({ POSTGRES_INITDB_ARGS: '--locale=C --encoding=UTF8' })
+    .start();
   const ownerUrl = container.getConnectionUri();
 
   const client = new pg.Client(ownerUrl);

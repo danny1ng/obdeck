@@ -58,6 +58,7 @@ export const inspectionOf = (
   mileageKm: 120_000,
   complaint: 'Starts slowly',
   conclusion: null,
+  measurements: [],
   baseRevision: 0,
   ...changes,
 });
