@@ -14,6 +14,10 @@ import { HealthController } from './health/health.controller';
 import { InspectionsController } from './inspections/inspections.controller';
 import { InspectionsService } from './inspections/inspections.service';
 import { VehiclesController } from './vehicles/vehicles.controller';
+import { PublicReportsController } from './reports/public-reports.controller';
+import { ReportsController } from './reports/reports.controller';
+import { ReportsService } from './reports/reports.service';
+import { ReportRunner } from './reports/report-runner';
 
 @Module({})
 export class AppModule {
@@ -27,12 +31,16 @@ export class AppModule {
         CustomersController,
         VehiclesController,
         InspectionsController,
+        ReportsController,
+        PublicReportsController,
       ],
       providers: [
         { provide: CONFIG, useValue: config },
         Database,
         AccountService,
         InspectionsService,
+        ReportsService,
+        ReportRunner,
         // Guards run in this order.
         { provide: APP_GUARD, useClass: ThrottlerGuard },
         { provide: APP_GUARD, useClass: OriginGuard },

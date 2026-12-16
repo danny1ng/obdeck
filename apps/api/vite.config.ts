@@ -5,7 +5,7 @@ export default defineConfig({
     ssr: true,
     target: 'node24',
     sourcemap: true,
-    rollupOptions: { input: ['src/main.ts', 'src/cli.ts'] },
+    rollupOptions: { input: ['src/main.ts', 'src/cli.ts', 'src/worker.ts'] },
   },
   // Workspace packages ship TypeScript sources, so they become part of the bundle.
   ssr: { noExternal: [/^@obdeck\//] },

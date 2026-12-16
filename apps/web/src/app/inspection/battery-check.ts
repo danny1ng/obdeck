@@ -12,7 +12,9 @@ export interface CheckEvent {
 }
 
 export type CheckPhase = 'rest' | 'start' | 'charging' | 'loaded' | 'done';
-export type CheckRating = 'good' | 'weak' | 'bad' | 'unknown';
+import type { CheckRating } from '@obdeck/contracts';
+
+export type { CheckRating };
 
 export interface BatteryCheckState {
   readonly phase: CheckPhase;
@@ -148,23 +150,9 @@ export function toDone(state: BatteryCheckState, at: number): BatteryCheckState 
   };
 }
 
-export function restRating(volts: number): CheckRating {
-  if (volts >= 12.4) return 'good';
-  return volts >= 12.1 ? 'weak' : 'bad';
-}
-
-export function crankingRating(volts: number): CheckRating {
-  if (volts >= 9.6) return 'good';
-  return volts >= 9.0 ? 'weak' : 'bad';
-}
-
-export function chargingRating(volts: number): CheckRating {
-  if (volts > 14.8) return 'bad';
-  if (volts >= 13.5) return 'good';
-  return volts >= 12.5 ? 'weak' : 'bad';
-}
-
-export function loadedRating(volts: number): CheckRating {
-  if (volts >= 13.2) return 'good';
-  return volts >= 12.6 ? 'weak' : 'bad';
-}
+export {
+  restRating,
+  crankingRating,
+  chargingRating,
+  loadedRating,
+} from '@obdeck/contracts';

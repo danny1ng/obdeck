@@ -211,6 +211,51 @@ export const inspectionSummary = inspection.extend({
 
 export const inspectionQuery = pageQuery.extend({ vehicleId: id.optional() });
 
+/* Reports */
+
+export const reportLanguage = z.enum(['de', 'en', 'ru']);
+
+export const reportRequest = z.object({
+  language: reportLanguage.default('de'),
+});
+
+export const reportStatus = z.enum([
+  'none',
+  'queued',
+  'running',
+  'ready',
+  'outdated',
+  'failed',
+]);
+
+export const reportState = z.object({
+  status: reportStatus,
+  language: reportLanguage.nullable(),
+  updatedAt: timestamp.nullable(),
+  /** Active share link, if there is one. Its token cannot be shown again. */
+  share: z.object({ expiresAt: timestamp }).nullable(),
+});
+
+export const shareRequest = z.object({
+  days: z.union([z.literal(7), z.literal(30), z.literal(365)]).default(30),
+});
+
+export const shareLink = z.object({
+  url: z.string(),
+  expiresAt: timestamp,
+});
+
+/** A PDF is binary. This describes it for the API documentation only. */
+export const pdfDocument = z.string().meta({
+  description: 'PDF document',
+  contentMediaType: 'application/pdf',
+});
+
+export const htmlDocument = z.string().meta({
+  description: 'Self-contained HTML page',
+  contentMediaType: 'text/html',
+});
+
 /* Errors */
 
 export const problem = z.object({
@@ -225,6 +270,7 @@ export const problem = z.object({
     'vin_taken',
     'unknown_reference',
     'outdated_revision',
+    'not_ready',
     'simulated_data',
     'too_many_requests',
     'http_error',
@@ -257,5 +303,11 @@ export type InspectionInput = z.output<typeof inspectionInput>;
 export type Inspection = z.output<typeof inspection>;
 export type InspectionSummary = z.output<typeof inspectionSummary>;
 export type InspectionQuery = z.output<typeof inspectionQuery>;
+export type ReportLanguage = z.output<typeof reportLanguage>;
+export type ReportRequest = z.output<typeof reportRequest>;
+export type ReportStatus = z.output<typeof reportStatus>;
+export type ReportState = z.output<typeof reportState>;
+export type ShareRequest = z.output<typeof shareRequest>;
+export type ShareLink = z.output<typeof shareLink>;
 export type Problem = z.output<typeof problem>;
 export type ProblemCode = Problem['code'];

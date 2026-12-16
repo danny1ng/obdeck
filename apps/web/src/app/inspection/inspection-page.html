@@ -46,7 +46,7 @@
     (vehicleChanged)="reloadVehicle()"
   />
   } @case ('result') {
-  <app-result-step [draft]="draft" />
+  <app-result-step [draft]="draft" [inspectionId]="id()" />
   } }
 </main>
 

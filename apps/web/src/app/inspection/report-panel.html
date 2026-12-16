@@ -1,0 +1,106 @@
+<h3 class="text-lg font-semibold">{{ t('report.title') }}</h3>
+
+<div class="flex flex-wrap items-end gap-x-5 gap-y-3">
+  <div class="space-y-1">
+    <label for="report-language" class="text-dim">{{ t('report.language') }}</label>
+    <select
+      id="report-language"
+      class="min-h-11 rounded-md border border-[#71838e] bg-face px-3 py-2"
+      [value]="language()"
+      [disabled]="busy() || isWorking()"
+      (change)="setLanguage($event)"
+    >
+      @for (code of languages; track code) {
+      <option [value]="code">{{ code.toUpperCase() }}</option>
+      }
+    </select>
+  </div>
+  <button
+    type="button"
+    appButton="primary"
+    class="min-h-11"
+    [disabled]="busy() || isWorking()"
+    (click)="create()"
+  >
+    {{ t(state()?.status === 'none' || !state() ? 'report.create' : 'report.rebuild') }}
+  </button>
+  @if (canDownload()) {
+  <a [href]="pdfUrl()" download appButton>{{ t('report.download') }}</a>
+  }
+</div>
+
+@if (state(); as state) {
+<p role="status" class="flex items-center gap-2.5">
+  <span
+    aria-hidden="true"
+    class="size-3 shrink-0"
+    [class]="
+        state.status === 'ready'
+          ? 'rounded-full bg-ok'
+          : state.status === 'failed' || state.status === 'outdated'
+            ? 'bg-bad'
+            : state.status === 'none'
+              ? 'border-2 border-dim rounded-full'
+              : 'rotate-45 bg-warn'
+      "
+  ></span>
+  {{ t(`report.status.${state.status}`) }}
+</p>
+}
+
+<div class="space-y-3 border-t border-line pt-4">
+  <h4 class="font-semibold">{{ t('report.share') }}</h4>
+  <div class="flex flex-wrap items-end gap-x-5 gap-y-3">
+    <div class="space-y-1">
+      <label for="share-days" class="text-dim">{{ t('report.days') }}</label>
+      <select
+        id="share-days"
+        class="min-h-11 rounded-md border border-[#71838e] bg-face px-3 py-2"
+        [disabled]="busy() || !canDownload()"
+        (change)="setDays($event)"
+      >
+        @for (day of days; track day) {
+        <option [value]="day" [selected]="day === chosenDays()">
+          {{ t(`report.day${day}`) }}
+        </option>
+        }
+      </select>
+    </div>
+    <button
+      type="button"
+      appButton
+      [disabled]="busy() || !canDownload()"
+      (click)="share()"
+    >
+      {{ t('report.createLink') }}
+    </button>
+    @if (state()?.share || link()) {
+    <button type="button" appButton="quiet" [disabled]="busy()" (click)="revoke()">
+      {{ t('report.revoke') }}
+    </button>
+    }
+  </div>
+  @if (link(); as link) {
+  <div class="space-y-1">
+    <label for="share-link" class="text-dim">{{ t('report.linkLabel') }}</label>
+    <div class="flex flex-wrap gap-2">
+      <input
+        id="share-link"
+        readonly
+        class="min-h-11 min-w-0 flex-1 rounded-md border border-line bg-face px-3 py-2 font-mono text-sm"
+        [value]="link.url"
+      />
+      <button type="button" appButton (click)="copy()">
+        {{ t(copied() ? 'report.copied' : 'report.copy') }}
+      </button>
+    </div>
+    <p class="text-dim">{{ expiresText() }}</p>
+  </div>
+  } @else if (state()?.share; as _share) {
+  <p class="text-dim">{{ activeShareText() }}</p>
+  }
+</div>
+
+@if (failure()) {
+<p role="alert" class="rounded-md border border-bad p-4">{{ t('report.failed') }}</p>
+}

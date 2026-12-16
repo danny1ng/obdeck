@@ -17,6 +17,7 @@ const DEFINITIONS = {
   not_found: [404, 'Not found'],
   vin_taken: [409, 'Another vehicle already has this VIN'],
   outdated_revision: [409, 'The record was changed in the meantime'],
+  not_ready: [409, 'The report is not ready yet'],
   unknown_reference: [422, 'The linked record does not exist'],
   simulated_data: [422, 'Simulated values belong in demo workshops only'],
   too_many_requests: [429, 'Too many requests, try again later'],

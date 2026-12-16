@@ -26,9 +26,13 @@ const START = `SwaggerUIBundle({ url: '/api/openapi.json', dom_id: '#ui' });`;
 /** Serves the API description and Swagger UI from this server, without a CDN. */
 export function serveDocs(app: NestExpressApplication, config: Config): void {
   const description = createOpenApi(cookieName(config));
-  const packageFile = createRequire(import.meta.url).resolve('swagger-ui-dist/package.json');
+  const packageFile = createRequire(import.meta.url).resolve(
+    'swagger-ui-dist/package.json',
+  );
 
-  app.use('/api/openapi.json', (_: Request, response: Response) => response.json(description));
+  app.use('/api/openapi.json', (_: Request, response: Response) =>
+    response.json(description),
+  );
   app.use('/api/docs/start.js', (_: Request, response: Response) =>
     response.type('js').send(START),
   );

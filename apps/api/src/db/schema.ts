@@ -1,4 +1,5 @@
 import type { Diagnosis, Measurement } from '@obdeck/contracts';
+import type { ReportSnapshot } from '../reports/report-model';
 import { sql, type SQL } from 'drizzle-orm';
 import {
   foreignKey,
@@ -6,6 +7,7 @@ import {
   integer,
   jsonb,
   pgEnum,
+  customType,
   pgPolicy,
   pgTable,
   primaryKey,
@@ -21,6 +23,10 @@ const primaryId = () =>
     .primaryKey()
     .default(sql`uuidv7()`);
 const createdAt = () => timestamp({ withTimezone: true }).notNull().defaultNow();
+
+const bytea = customType<{ data: Buffer; notNull: false; default: false }>({
+  dataType: () => 'bytea',
+});
 
 export const workshops = pgTable('workshops', {
   id: primaryId(),
@@ -143,5 +149,66 @@ export const inspections = pgTable(
     index().on(table.workshopId, table.vehicleId),
     index().on(table.workshopId, table.startedAt),
     isolateWorkshop(table.workshopId),
+  ],
+);
+
+export const reportLanguage = pgEnum('report_language', ['de', 'en', 'ru']);
+export const reportStatus = pgEnum('report_status', [
+  'queued',
+  'running',
+  'ready',
+  'failed',
+]);
+
+/** One report per inspection, built by a worker from the current revision. */
+export const reports = pgTable(
+  'reports',
+  {
+    workshopId: workshopId(),
+    inspectionId: uuid().notNull(),
+    language: reportLanguage().notNull(),
+    status: reportStatus().notNull(),
+    /** Inspection revision the stored report was built from. */
+    revision: integer(),
+    pdf: bytea(),
+    /** Everything the public page shows, frozen at build time. */
+    snapshot: jsonb().$type<ReportSnapshot>(),
+    attempts: integer().notNull().default(0),
+    error: text(),
+    /** Set while a worker is building; stale values are claimed again. */
+    lockedAt: timestamp({ withTimezone: true }),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.workshopId, table.inspectionId] }),
+    foreignKey({
+      columns: [table.workshopId, table.inspectionId],
+      foreignColumns: [inspections.workshopId, inspections.id],
+    }).onDelete('cascade'),
+    index().on(table.status),
+    isolateWorkshop(table.workshopId),
+  ],
+);
+
+/**
+ * Share links are looked up by token before the workshop is known, like sessions, so this
+ * table has no row policy. The report itself is then read within its workshop.
+ */
+export const reportShares = pgTable(
+  'report_shares',
+  {
+    tokenHash: text().primaryKey(),
+    workshopId: uuid().notNull(),
+    inspectionId: uuid().notNull(),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.workshopId, table.inspectionId],
+      foreignColumns: [reports.workshopId, reports.inspectionId],
+    }).onDelete('cascade'),
+    index().on(table.workshopId, table.inspectionId),
+    index().on(table.expiresAt),
   ],
 );

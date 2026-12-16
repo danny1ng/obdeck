@@ -11,6 +11,8 @@ export interface Endpoint {
   readonly body?: z.ZodObject;
   /** Successful responses by status. `null` stands for an empty response. */
   readonly responses: Readonly<Record<number, z.ZodType | null>>;
+  /** Type of the successful responses, JSON when omitted. */
+  readonly contentType?: string;
   readonly errors?: readonly number[];
 }
 
@@ -165,6 +167,62 @@ export const endpoints = [
     path: '/inspections/:id',
     summary: 'Delete an inspection',
     responses: { 204: null },
+    errors: [404],
+  },
+  {
+    method: 'GET',
+    path: '/inspections/:id/report',
+    summary: 'State of the report of an inspection',
+    responses: { 200: s.reportState },
+    errors: [404],
+  },
+  {
+    method: 'POST',
+    path: '/inspections/:id/report',
+    summary: 'Build the report in the given language',
+    body: s.reportRequest,
+    responses: { 202: s.reportState },
+    errors: [400, 404],
+  },
+  {
+    method: 'GET',
+    path: '/inspections/:id/report/pdf',
+    summary: 'Download the report',
+    responses: { 200: s.pdfDocument },
+    contentType: 'application/pdf',
+    errors: [404, 409],
+  },
+  {
+    method: 'POST',
+    path: '/inspections/:id/share',
+    summary: 'Create a share link, revoking the previous one',
+    body: s.shareRequest,
+    responses: { 201: s.shareLink },
+    errors: [400, 404],
+  },
+  {
+    method: 'DELETE',
+    path: '/inspections/:id/share',
+    summary: 'Revoke the active share link',
+    responses: { 204: null },
+    errors: [404],
+  },
+  {
+    method: 'GET',
+    path: '/reports/:token',
+    summary: 'Public report page',
+    public: true,
+    responses: { 200: s.htmlDocument },
+    contentType: 'text/html',
+    errors: [404],
+  },
+  {
+    method: 'GET',
+    path: '/reports/:token/pdf',
+    summary: 'Public report as PDF',
+    public: true,
+    responses: { 200: s.pdfDocument },
+    contentType: 'application/pdf',
     errors: [404],
   },
 ] as const satisfies readonly Endpoint[];

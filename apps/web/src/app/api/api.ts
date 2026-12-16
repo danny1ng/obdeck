@@ -5,12 +5,17 @@ import {
   customer,
   inspection,
   problem,
+  reportState,
+  shareLink,
   vehicle,
   type Account,
   type Customer,
   type CustomerInput,
   type Inspection,
   type InspectionInput,
+  type ReportLanguage,
+  type ReportState,
+  type ShareLink,
   type LoginInput,
   type NewVehicleInput,
   type Vehicle,
@@ -63,6 +68,26 @@ export class Api {
 
   async saveInspection(id: string, input: InspectionInput): Promise<Inspection> {
     return inspection.parse(await this.#send('PUT', `/inspections/${id}`, input));
+  }
+
+  async reportState(id: string): Promise<ReportState> {
+    return reportState.parse(await this.#send('GET', `/inspections/${id}/report`));
+  }
+
+  async createReport(id: string, language: ReportLanguage): Promise<ReportState> {
+    return reportState.parse(
+      await this.#send('POST', `/inspections/${id}/report`, { language }),
+    );
+  }
+
+  async createShare(id: string, days: 7 | 30 | 365): Promise<ShareLink> {
+    return shareLink.parse(
+      await this.#send('POST', `/inspections/${id}/share`, { days }),
+    );
+  }
+
+  async revokeShare(id: string): Promise<void> {
+    await this.#send('DELETE', `/inspections/${id}/share`);
   }
 
   async #send(method: string, path: string, body?: object): Promise<unknown> {

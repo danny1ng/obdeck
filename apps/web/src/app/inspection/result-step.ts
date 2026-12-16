@@ -4,6 +4,7 @@ import { chargingVerdict, coolantVerdict, type Verdict } from '../dashboard/verd
 import { VerdictLabel } from '../dashboard/verdict-label';
 import { I18n } from '../i18n/i18n';
 import { Input } from '../ui/input';
+import { ReportPanel } from './report-panel';
 import type { CheckRating } from './battery-check';
 import { crankingRating, loadedRating, restRating } from './battery-check';
 import type { Draft } from './draft';
@@ -32,7 +33,7 @@ const verdictOf = ({ signal, value }: Measurement): Verdict | undefined => {
 /** Saved readings and what follows from them. */
 @Component({
   selector: 'app-result-step',
-  imports: [Input, VerdictLabel],
+  imports: [Input, ReportPanel, VerdictLabel],
   host: { class: 'mx-auto block w-full max-w-5xl space-y-10 px-4 py-8 lg:px-8' },
   template: `
     <section class="space-y-3">
@@ -102,10 +103,12 @@ const verdictOf = ({ signal, value }: Measurement): Verdict | undefined => {
         (input)="setConclusion($event)"
       ></textarea>
     </div>
+    <app-report-panel [inspectionId]="inspectionId()" />
   `,
 })
 export class ResultStep {
   readonly draft = input.required<Draft>();
+  readonly inspectionId = input.required<string>();
 
   readonly #i18n = inject(I18n);
   protected readonly t = this.#i18n.translate;

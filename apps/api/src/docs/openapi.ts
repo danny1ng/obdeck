@@ -46,7 +46,11 @@ function describe(endpoint: Endpoint) {
           {
             description: STATUS_CODES[status],
             ...(schema && {
-              content: { 'application/json': { schema: jsonSchema(schema, 'output') } },
+              content: {
+                [endpoint.contentType ?? 'application/json']: {
+                  schema: jsonSchema(schema, 'output'),
+                },
+              },
             }),
           },
         ]),
@@ -57,7 +61,9 @@ function describe(endpoint: Endpoint) {
           {
             description: STATUS_CODES[status],
             content: {
-              'application/problem+json': { schema: { $ref: '#/components/schemas/Problem' } },
+              'application/problem+json': {
+                schema: { $ref: '#/components/schemas/Problem' },
+              },
             },
           },
         ]),

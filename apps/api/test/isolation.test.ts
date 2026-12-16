@@ -106,7 +106,7 @@ describe('isolation between workshops', () => {
     );
     await client.end();
     // Read before the workshop is known, see schema.ts.
-    expect(rows.map(({ name }) => name)).toEqual(['sessions', 'users']);
+    expect(rows.map(({ name }) => name)).toEqual(['report_shares', 'sessions', 'users']);
     expect(role.rows).toEqual([{ rolsuper: false, rolbypassrls: false }]);
   });
 });
