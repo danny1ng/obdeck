@@ -42,12 +42,13 @@ test('a completed inspection gets a report, a PDF and a share link', async ({
   expect(response?.status()).toBe(200);
   await expect(visitor.getByRole('heading', { name: 'Prüfbericht' })).toBeVisible();
   await expect(visitor.getByText('Batterie prüfen')).toBeVisible();
-  await visitor.goto(`${url}/pdf`);
-  expect((await visitor.content()).slice(0, 5)).toContain('%PDF');
+  const sharedPdf = await anonymous.request.get(`${url}/pdf`);
+  expect(sharedPdf.status()).toBe(200);
+  expect((await sharedPdf.body()).subarray(0, 5).toString()).toBe('%PDF-');
 
   await anonymous.close();
   await page.getByRole('button', { name: 'Link widerrufen' }).click();
-  await expect(page.getByText('Link ist aktiv')).toBeHidden();
+  await expect(page.getByLabel('Freigabelink')).toBeHidden();
   const gone = await context.request.get(url);
   expect(gone.status()).toBe(404);
 });

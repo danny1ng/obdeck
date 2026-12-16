@@ -81,12 +81,8 @@
           "name": "customers_workshop_id_workshops_id_fk",
           "tableFrom": "customers",
           "tableTo": "workshops",
-          "columnsFrom": [
-            "workshop_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["workshop_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -96,10 +92,7 @@
         "customers_workshopId_id_unique": {
           "name": "customers_workshopId_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "workshop_id",
-            "id"
-          ]
+          "columns": ["workshop_id", "id"]
         }
       },
       "policies": {
@@ -107,9 +100,7 @@
           "name": "workshop_isolation",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "public"
-          ],
+          "to": ["public"],
           "using": "\"customers\".\"workshop_id\" = nullif(current_setting('app.workshop_id', true), '')::uuid",
           "withCheck": "\"customers\".\"workshop_id\" = nullif(current_setting('app.workshop_id', true), '')::uuid"
         }
@@ -246,12 +237,8 @@
           "name": "inspections_workshop_id_workshops_id_fk",
           "tableFrom": "inspections",
           "tableTo": "workshops",
-          "columnsFrom": [
-            "workshop_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["workshop_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -259,14 +246,8 @@
           "name": "inspections_workshop_id_vehicle_id_vehicles_workshop_id_id_fk",
           "tableFrom": "inspections",
           "tableTo": "vehicles",
-          "columnsFrom": [
-            "workshop_id",
-            "vehicle_id"
-          ],
-          "columnsTo": [
-            "workshop_id",
-            "id"
-          ],
+          "columnsFrom": ["workshop_id", "vehicle_id"],
+          "columnsTo": ["workshop_id", "id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -274,10 +255,7 @@
       "compositePrimaryKeys": {
         "inspections_workshop_id_id_pk": {
           "name": "inspections_workshop_id_id_pk",
-          "columns": [
-            "workshop_id",
-            "id"
-          ]
+          "columns": ["workshop_id", "id"]
         }
       },
       "uniqueConstraints": {},
@@ -286,9 +264,7 @@
           "name": "workshop_isolation",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "public"
-          ],
+          "to": ["public"],
           "using": "\"inspections\".\"workshop_id\" = nullif(current_setting('app.workshop_id', true), '')::uuid",
           "withCheck": "\"inspections\".\"workshop_id\" = nullif(current_setting('app.workshop_id', true), '')::uuid"
         }
@@ -375,14 +351,8 @@
           "name": "report_shares_workshop_id_inspection_id_reports_workshop_id_inspection_id_fk",
           "tableFrom": "report_shares",
           "tableTo": "reports",
-          "columnsFrom": [
-            "workshop_id",
-            "inspection_id"
-          ],
-          "columnsTo": [
-            "workshop_id",
-            "inspection_id"
-          ],
+          "columnsFrom": ["workshop_id", "inspection_id"],
+          "columnsTo": ["workshop_id", "inspection_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -490,12 +460,8 @@
           "name": "reports_workshop_id_workshops_id_fk",
           "tableFrom": "reports",
           "tableTo": "workshops",
-          "columnsFrom": [
-            "workshop_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["workshop_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -503,14 +469,8 @@
           "name": "reports_workshop_id_inspection_id_inspections_workshop_id_id_fk",
           "tableFrom": "reports",
           "tableTo": "inspections",
-          "columnsFrom": [
-            "workshop_id",
-            "inspection_id"
-          ],
-          "columnsTo": [
-            "workshop_id",
-            "id"
-          ],
+          "columnsFrom": ["workshop_id", "inspection_id"],
+          "columnsTo": ["workshop_id", "id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -518,10 +478,7 @@
       "compositePrimaryKeys": {
         "reports_workshop_id_inspection_id_pk": {
           "name": "reports_workshop_id_inspection_id_pk",
-          "columns": [
-            "workshop_id",
-            "inspection_id"
-          ]
+          "columns": ["workshop_id", "inspection_id"]
         }
       },
       "uniqueConstraints": {},
@@ -530,9 +487,7 @@
           "name": "workshop_isolation",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "public"
-          ],
+          "to": ["public"],
           "using": "\"reports\".\"workshop_id\" = nullif(current_setting('app.workshop_id', true), '')::uuid",
           "withCheck": "\"reports\".\"workshop_id\" = nullif(current_setting('app.workshop_id', true), '')::uuid"
         }
@@ -613,12 +568,8 @@
           "name": "sessions_workshop_id_workshops_id_fk",
           "tableFrom": "sessions",
           "tableTo": "workshops",
-          "columnsFrom": [
-            "workshop_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["workshop_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -626,12 +577,8 @@
           "name": "sessions_user_id_users_id_fk",
           "tableFrom": "sessions",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -685,12 +632,8 @@
           "name": "users_workshop_id_workshops_id_fk",
           "tableFrom": "users",
           "tableTo": "workshops",
-          "columnsFrom": [
-            "workshop_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["workshop_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -700,9 +643,7 @@
         "users_email_unique": {
           "name": "users_email_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "email"
-          ]
+          "columns": ["email"]
         }
       },
       "policies": {},
@@ -804,12 +745,8 @@
           "name": "vehicles_workshop_id_workshops_id_fk",
           "tableFrom": "vehicles",
           "tableTo": "workshops",
-          "columnsFrom": [
-            "workshop_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["workshop_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -817,14 +754,8 @@
           "name": "vehicles_workshop_id_customer_id_customers_workshop_id_id_fk",
           "tableFrom": "vehicles",
           "tableTo": "customers",
-          "columnsFrom": [
-            "workshop_id",
-            "customer_id"
-          ],
-          "columnsTo": [
-            "workshop_id",
-            "id"
-          ],
+          "columnsFrom": ["workshop_id", "customer_id"],
+          "columnsTo": ["workshop_id", "id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -834,18 +765,12 @@
         "vehicles_workshopId_id_unique": {
           "name": "vehicles_workshopId_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "workshop_id",
-            "id"
-          ]
+          "columns": ["workshop_id", "id"]
         },
         "vehicles_vin_unique": {
           "name": "vehicles_vin_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "workshop_id",
-            "vin"
-          ]
+          "columns": ["workshop_id", "vin"]
         }
       },
       "policies": {
@@ -853,9 +778,7 @@
           "name": "workshop_isolation",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "public"
-          ],
+          "to": ["public"],
           "using": "\"vehicles\".\"workshop_id\" = nullif(current_setting('app.workshop_id', true), '')::uuid",
           "withCheck": "\"vehicles\".\"workshop_id\" = nullif(current_setting('app.workshop_id', true), '')::uuid"
         }
@@ -907,29 +830,17 @@
     "public.inspection_status": {
       "name": "inspection_status",
       "schema": "public",
-      "values": [
-        "draft",
-        "completed"
-      ]
+      "values": ["draft", "completed"]
     },
     "public.report_language": {
       "name": "report_language",
       "schema": "public",
-      "values": [
-        "de",
-        "en",
-        "ru"
-      ]
+      "values": ["de", "en", "ru"]
     },
     "public.report_status": {
       "name": "report_status",
       "schema": "public",
-      "values": [
-        "queued",
-        "running",
-        "ready",
-        "failed"
-      ]
+      "values": ["queued", "running", "ready", "failed"]
     }
   },
   "schemas": {},

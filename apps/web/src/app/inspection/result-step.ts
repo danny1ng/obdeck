@@ -103,7 +103,7 @@ const verdictOf = ({ signal, value }: Measurement): Verdict | undefined => {
         (input)="setConclusion($event)"
       ></textarea>
     </div>
-    <app-report-panel [inspectionId]="inspectionId()" />
+    <app-report-panel [inspectionId]="inspectionId()" [draft]="draft()" />
   `,
 })
 export class ResultStep {

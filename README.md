@@ -35,6 +35,10 @@ mileage and complaint, save the readings from the dashboard, write the conclusio
   thresholds. It is an indication, not a load test.
 - Values from the emulator are marked as simulated. Outside a demo workshop the API refuses
   them.
+- Reports: a completed inspection becomes a self-contained HTML page and a PDF (pdfkit with
+  DejaVu fonts, German, English or Russian). A background worker builds them from a queue
+  in PostgreSQL; a share link with a random token expires after 7, 30 or 365 days or can be
+  revoked, and shows only the fields of the report.
 - Import from text: paste a report of another diagnostic tool, review what was recognized
   (VIN, trouble codes, measurements, date), tick what belongs in the inspection and save it.
   Unrecognized lines are shown and never stored. Imported values are labelled as such.

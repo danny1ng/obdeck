@@ -1,8 +1,17 @@
-import { Component, computed, DestroyRef, inject, input, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  input,
+  type OnInit,
+  signal,
+} from '@angular/core';
 import type { ReportLanguage, ReportState } from '@obdeck/contracts';
 import { Api } from '../api/api';
 import { I18n } from '../i18n/i18n';
 import { Button } from '../ui/button';
+import type { Draft } from './draft';
 
 const POLL_MS = 1_500;
 const LANGUAGES: readonly ReportLanguage[] = ['de', 'en', 'ru'];
@@ -15,8 +24,10 @@ const DAYS = [7, 30, 365] as const;
   host: { class: 'block space-y-4' },
   templateUrl: './report-panel.html',
 })
-export class ReportPanel {
+export class ReportPanel implements OnInit {
   readonly inspectionId = input.required<string>();
+  /** The report must not be built from older data than the screen shows. */
+  readonly draft = input<Draft>();
 
   readonly #api = inject(Api);
   readonly #i18n = inject(I18n);
@@ -58,8 +69,11 @@ export class ReportPanel {
   });
 
   constructor() {
-    void this.refresh();
     inject(DestroyRef).onDestroy(() => clearInterval(this.#timer));
+  }
+
+  ngOnInit(): void {
+    void this.refresh();
   }
 
   protected async refresh(): Promise<void> {
@@ -74,6 +88,7 @@ export class ReportPanel {
     this.busy.set(true);
     this.failure.set(false);
     try {
+      await this.#saveDraft();
       this.state.set(await this.#api.createReport(this.inspectionId(), this.language()));
       this.#poll();
     } catch {
@@ -131,6 +146,15 @@ export class ReportPanel {
     this.chosenDays.set(
       Number((event.target as HTMLSelectElement).value) as (typeof DAYS)[number],
     );
+  }
+
+  async #saveDraft(): Promise<void> {
+    const draft = this.draft();
+    if (!draft || draft.status() === 'saved') return;
+    draft.flush();
+    for (let wait = 0; wait < 50 && draft.status() !== 'saved'; wait += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
   }
 
   #poll(): void {
