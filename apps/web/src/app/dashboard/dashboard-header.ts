@@ -1,4 +1,12 @@
-import { Component, computed, inject, model, signal } from '@angular/core';
+import {
+  booleanAttribute,
+  Component,
+  computed,
+  inject,
+  input,
+  model,
+  signal,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { injectTranslate } from '../i18n/i18n';
 import { SessionStore } from '../session/session-store';
@@ -15,7 +23,7 @@ const STATUS_MARKS = {
 } as const;
 
 @Component({
-  selector: 'header[appDashboardHeader]',
+  selector: 'header[appDashboardHeader], div[appDashboardHeader]',
   imports: [Button, RouterLink],
   host: {
     class: 'flex flex-wrap items-center gap-x-5 gap-y-2 text-lg',
@@ -23,7 +31,9 @@ const STATUS_MARKS = {
     '(document:fullscreenchange)': 'updateFullscreen()',
   },
   template: `
-    <p class="text-2xl font-bold">OBDeck</p>
+    @if (!embedded()) {
+      <p class="text-2xl font-bold">OBDeck</p>
+    }
     <p class="text-dim lg:max-[1400px]:hidden">
       {{ isDemo() ? t('dashboard.demoCar') : store.session().adapter }}
     </p>
@@ -76,11 +86,19 @@ const STATUS_MARKS = {
     >
       {{ t(isFullscreen() ? 'dashboard.exitFullscreen' : 'dashboard.fullscreen') }}
     </button>
-    <a routerLink="/" appButton="quiet">{{ t('dashboard.leave') }}</a>
+    @if (embedded()) {
+      <button type="button" appButton="quiet" (click)="store.leave()">
+        {{ t('inspection.disconnect') }}
+      </button>
+    } @else {
+      <a routerLink="/" appButton="quiet">{{ t('dashboard.leave') }}</a>
+    }
   `,
 })
 export class DashboardHeader {
   readonly view = model.required<DashboardView>();
+  /** Part of another page, which has its own title and way out. */
+  readonly embedded = input(false, { transform: booleanAttribute });
 
   protected readonly store = inject(SessionStore);
   protected readonly t = injectTranslate();

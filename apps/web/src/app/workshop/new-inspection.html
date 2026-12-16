@@ -1,0 +1,68 @@
+<header appWorkshopHeader></header>
+<main class="mx-auto max-w-3xl space-y-10 px-4 py-8 lg:px-8">
+  <h1 class="text-4xl font-bold">
+    {{ t(isAdding() ? 'inspection.addVehicle' : 'inspection.pick') }}
+  </h1>
+
+  @if (hasFailed()) {
+  <p role="alert" class="rounded-md border border-bad p-4">{{ t('signIn.failed') }}</p>
+  } @if (!isAdding()) {
+  <app-vehicle-search (picked)="start($event.id)" />
+  <button type="button" appButton class="min-h-14 text-xl" (click)="isAdding.set(true)">
+    {{ t('inspection.addVehicle') }}
+  </button>
+  } @else {
+  <form [formRoot]="record" class="space-y-10">
+    <fieldset class="space-y-5">
+      <legend class="text-2xl font-semibold">{{ t('customer.title') }}</legend>
+      @if (knownCustomer(); as customer) {
+      <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <p class="text-xl font-semibold">{{ customer.name }}</p>
+        <p class="text-dim">{{ customer.phone ?? customer.email }}</p>
+        <button type="button" appButton (click)="knownCustomer.set(undefined)">
+          {{ t('customer.change') }}
+        </button>
+      </div>
+      } @else {
+      <app-customer-fields [fields]="record.customer" />
+      @if (suggestions().length > 0) {
+      <div class="space-y-2">
+        <h2 class="text-dim">{{ t('customer.known') }}</h2>
+        <ul class="flex flex-wrap gap-3">
+          @for (customer of suggestions(); track customer.id) {
+          <li>
+            <button type="button" appButton (click)="knownCustomer.set(customer)">
+              {{ customer.name }}
+              <span class="ml-3 text-dim"> {{ customer.phone ?? customer.email }} </span>
+            </button>
+          </li>
+          }
+        </ul>
+      </div>
+      } }
+    </fieldset>
+    <fieldset class="space-y-5">
+      <legend class="text-2xl font-semibold">{{ t('vehicle.title') }}</legend>
+      <app-vehicle-fields [fields]="record.vehicle" />
+    </fieldset>
+    <div class="flex flex-wrap gap-3">
+      <button
+        type="submit"
+        appButton="primary"
+        class="min-h-14 px-8 text-xl"
+        [disabled]="record().submitting()"
+      >
+        {{ t('inspection.create') }}
+      </button>
+      <button
+        type="button"
+        appButton="quiet"
+        class="min-h-14"
+        (click)="isAdding.set(false)"
+      >
+        {{ t('vehicle.cancel') }}
+      </button>
+    </div>
+  </form>
+  }
+</main>

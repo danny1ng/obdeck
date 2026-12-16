@@ -7,6 +7,14 @@ import { StartScreen } from './start/start-screen';
 const hasAdapter = () =>
   inject(SessionStore).mode() === 'adapter' || inject(Router).createUrlTree(['/']);
 
+const workshop: Routes = [
+  {
+    path: 'workshop',
+    loadComponent: async () => (await import('./workshop/workshop')).Workshop,
+    loadChildren: async () => (await import('./workshop/workshop.routes')).workshopRoutes,
+  },
+];
+
 export const routes: Routes = [
   { path: '', pathMatch: 'full', component: StartScreen },
   {
@@ -22,5 +30,6 @@ export const routes: Routes = [
     path: 'debug',
     loadComponent: async () => (await import('./explorer/explorer')).Explorer,
   },
+  ...(HAS_API ? workshop : []),
   { path: '**', redirectTo: '' },
 ];

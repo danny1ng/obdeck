@@ -19,6 +19,21 @@ Browser-based OBD2 dashboard via Web Bluetooth.
 In the demo you can switch off the ignition and unplug the adapter to see how the app
 reacts. `V` switches between gauges and charts, `F` toggles full screen.
 
+## Workshop
+
+With the API running, the app also keeps records: find a car by plate, VIN or name, note
+mileage and complaint, save the readings from the dashboard, write the conclusion.
+
+![Page of a vehicle with its battery voltage over three visits](docs/images/vehicle.png)
+
+- Drafts save themselves, keep trying without a connection, and ask when the same inspection
+  was changed on another device.
+- Values from the emulator are marked as simulated. Outside a demo workshop the API refuses
+  them.
+
+These pages need a server, so they are not part of the demo on GitHub Pages. Run them
+[locally](#development).
+
 ## Read-only by design
 
 The protocol layer sends only commands from a fixed allowlist. OBDeck cannot clear
@@ -84,8 +99,8 @@ pnpm e2e        # browser tests, first run: pnpm --filter @obdeck/web exec playw
 
 ### API
 
-The API stores customers, vehicles and inspections. The dashboard works without it, and the
-screens for it are still to come. Docker is required, also for `pnpm test`.
+The API stores customers, vehicles and inspections for the workshop pages. The dashboard
+works without it. Docker is required, also for `pnpm test`.
 
 ```bash
 cp apps/api/.env.example apps/api/.env
@@ -143,7 +158,9 @@ A failed migration stops the release before the running version is touched.
 
 Design decisions: [phase 1, dashboard](docs/superpowers/specs/2026-12-15-obdeck-phase-1-design.md),
 [API](docs/superpowers/specs/2026-12-15-obdeck-phase-2-api-design.md),
-[Kubernetes](docs/superpowers/specs/2026-12-15-obdeck-phase-2-kubernetes-design.md).
+[Kubernetes](docs/superpowers/specs/2026-12-15-obdeck-phase-2-kubernetes-design.md),
+[Angular](docs/superpowers/specs/2026-12-16-obdeck-angular-design.md),
+[inspections](docs/superpowers/specs/2026-12-16-obdeck-phase-2-inspection-screens-design.md).
 
 ## Limitations
 
@@ -158,7 +175,7 @@ Design decisions: [phase 1, dashboard](docs/superpowers/specs/2026-12-15-obdeck-
 ## Roadmap
 
 1. Public server for the API
-2. Inspection screens: trouble codes, battery check, offline sync
+2. Inspections: VIN and trouble codes from the car, battery check, offline sync
 3. Branded customer reports
 4. Operations: monitoring, backups, autoscaling
 

@@ -25,7 +25,7 @@ import { VerdictLabel } from './verdict-label';
     @if (rating(); as rating) {
       @if (rating.verdict; as verdict) {
         <app-verdict-label
-          class="lg:text-xl"
+          class="w-max lg:text-xl"
           [verdict]="verdict"
           [outdated]="rating.outdated"
         />

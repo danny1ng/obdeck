@@ -33,7 +33,7 @@ Without a session, every path below `/workshop` shows the sign-in form and conti
 user was afterwards. A customer may look at the screen during an inspection, so its three
 steps never show other customers.
 
-GitHub Pages has no API. A build with `VITE_WITHOUT_API=true` leaves the workshop out.
+GitHub Pages has no API. The build configuration `without-api` leaves the workshop out.
 
 ## Measurements
 

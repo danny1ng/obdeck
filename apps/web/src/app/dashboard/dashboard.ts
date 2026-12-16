@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { booleanAttribute, Component, inject, input, signal } from '@angular/core';
 import { injectTranslate } from '../i18n/i18n';
 import { BigReading } from './big-reading';
 import { DashboardHeader, type DashboardView } from './dashboard-header';
@@ -35,10 +35,16 @@ const VOLTAGE_SCALE: DialScale = {
   imports: [BigReading, DashboardHeader, Dial, Notice, SignalRow, Traces, VerdictLabel],
   host: { class: 'flex flex-col gap-4 px-4 pt-4 pb-7 lg:px-8' },
   template: `
-    <header appDashboardHeader [(view)]="view"></header>
+    @if (embedded()) {
+      <div appDashboardHeader embedded [(view)]="view"></div>
+    } @else {
+      <header appDashboardHeader [(view)]="view"></header>
+    }
     <app-notice />
-    <main class="flex flex-1 flex-col gap-5">
-      <h1 class="sr-only">OBDeck</h1>
+    <div class="flex flex-1 flex-col gap-5" [attr.role]="embedded() ? null : 'main'">
+      @if (!embedded()) {
+        <h1 class="sr-only">OBDeck</h1>
+      }
       @if (view() === 'gauges') {
         <div
           class="grid min-h-0 flex-1 grid-cols-2 items-center gap-x-9 gap-y-6 lg:grid-cols-[1fr_minmax(15rem,0.55fr)_1fr]"
@@ -66,7 +72,7 @@ const VOLTAGE_SCALE: DialScale = {
             @if (readings.alternatorVerdict(); as rating) {
               @if (rating.verdict; as verdict) {
                 <app-verdict-label
-                  class="lg:text-xl"
+                  class="w-max lg:text-xl"
                   [verdict]="verdict"
                   [outdated]="rating.outdated"
                 />
@@ -90,10 +96,13 @@ const VOLTAGE_SCALE: DialScale = {
         </div>
       }
       <app-signal-row />
-    </main>
+    </div>
   `,
 })
 export class Dashboard {
+  /** Shown inside another page instead of filling the screen. */
+  readonly embedded = input(false, { transform: booleanAttribute });
+
   protected readonly readings = inject(Readings);
   protected readonly t = injectTranslate();
   protected readonly view = signal<DashboardView>('gauges');

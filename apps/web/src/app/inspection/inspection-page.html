@@ -1,0 +1,114 @@
+<header
+  class="flex flex-wrap items-center gap-x-5 gap-y-1 border-b border-line px-4 py-2 text-lg lg:px-8"
+>
+  <h1 class="text-2xl font-bold">{{ title() }}</h1>
+  <p>{{ vehicle()?.plate }}</p>
+  @if (draft(); as draft) {
+  <app-save-state class="ml-auto" [status]="draft.status()" />
+  }
+  <a routerLink="/workshop" appButton="quiet">{{ t('workshop.overview') }}</a>
+</header>
+
+@if (draft(); as draft) { @if (draft.status() === 'conflict') {
+<div
+  role="alert"
+  class="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-warn bg-[#2a2413] px-4 py-3 lg:px-8"
+>
+  <strong class="text-xl">{{ t('inspection.conflictTitle') }}</strong>
+  <span>{{ t('inspection.conflictText') }}</span>
+  <span class="ml-auto flex flex-wrap gap-2">
+    <button type="button" appButton="primary" (click)="draft.keepMine()">
+      {{ t('inspection.keepMine') }}
+    </button>
+    <button type="button" appButton (click)="draft.takeTheirs()">
+      {{ t('inspection.takeTheirs') }}
+    </button>
+  </span>
+</div>
+} @if (isCompleted()) {
+<p class="border-b border-line px-4 py-3 text-dim lg:px-8">
+  {{ t('inspection.isCompleted') }}
+</p>
+}
+
+<main class="flex min-h-0 flex-1 flex-col">
+  @switch (step()) { @case ('intake') {
+  <app-intake-step [draft]="draft" [vehicle]="vehicle()" />
+  } @case ('live') {
+  <app-live-step />
+  } @case ('result') {
+  <app-result-step [draft]="draft" />
+  } }
+</main>
+
+<footer
+  class="sticky bottom-0 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-line bg-panel px-4 py-3 lg:px-8"
+>
+  <nav [attr.aria-label]="t('inspection.steps')">
+    <ol class="flex gap-1 text-lg">
+      @for (item of steps(); track item.name) {
+      <li>
+        <a
+          [routerLink]="['/workshop/inspections', id(), item.name]"
+          [attr.aria-current]="step() === item.name ? 'step' : null"
+          appButton="quiet"
+          class="aria-[current]:bg-control max-sm:px-2.5"
+        >
+          <span class="mr-2 text-dim max-sm:hidden">{{ item.number }}</span>
+          {{ item.label }}
+        </a>
+      </li>
+      }
+    </ol>
+  </nav>
+  <div class="ml-auto flex flex-wrap items-center gap-4 max-sm:w-full">
+    @if (step() === 'live' && savedCount() !== undefined) {
+    <output>
+      {{ savedCount() === 0 ? t('inspection.noCurrent') : t('inspection.savedReadings', {
+      count: savedCount()! }) }}
+    </output>
+    } @if (isCompleted()) {
+    <button
+      type="button"
+      appButton
+      class="min-h-12 px-6 text-lg max-sm:w-full"
+      (click)="setStatus('draft')"
+    >
+      {{ t('inspection.reopen') }}
+    </button>
+    } @else { @switch (step()) { @case ('intake') {
+    <button
+      type="button"
+      appButton="primary"
+      class="min-h-12 px-6 text-lg max-sm:w-full"
+      (click)="next()"
+    >
+      {{ t('inspection.next') }}
+    </button>
+    } @case ('live') {
+    <button
+      type="button"
+      appButton="primary"
+      class="min-h-12 px-6 text-lg max-sm:w-full"
+      [disabled]="!isConnected()"
+      (click)="saveReadings()"
+    >
+      {{ t('inspection.saveReadings') }}
+    </button>
+    } @case ('result') {
+    <button
+      type="button"
+      appButton="primary"
+      class="min-h-12 px-6 text-lg max-sm:w-full"
+      (click)="setStatus('completed')"
+    >
+      {{ t('inspection.complete') }}
+    </button>
+    } } }
+  </div>
+</footer>
+} @else if (source.error()) {
+<main class="mx-auto w-full max-w-3xl p-8">
+  <app-load-failed [notFound]="isMissing()" (retry)="source.reload()" />
+</main>
+}

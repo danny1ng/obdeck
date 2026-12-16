@@ -55,6 +55,23 @@ export class I18n {
     (this.#texts().get(key) ?? key).replace(/\{\{(\w+)\}\}/g, (_, name: string) =>
       String(values[name] ?? ''),
     );
+
+  formatDate(iso: string): string {
+    return new Intl.DateTimeFormat(this.#language(), { dateStyle: 'medium' }).format(
+      new Date(iso),
+    );
+  }
+
+  formatDateTime(iso: string): string {
+    return new Intl.DateTimeFormat(this.#language(), {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    }).format(new Date(iso));
+  }
+
+  formatNumber(value: number): string {
+    return new Intl.NumberFormat(this.#language()).format(value);
+  }
 }
 
 export type Translate = I18n['translate'];

@@ -21,7 +21,18 @@ import { LanguageSwitch } from '../ui/language-switch';
         {{ t('start.tagline') }}
       </h1>
 
-      <div class="grid gap-x-12 gap-y-8 md:grid-cols-2">
+      <div
+        class="grid gap-x-12 gap-y-8"
+        [class]="hasWorkshop ? 'md:grid-cols-3' : 'md:grid-cols-2'"
+      >
+        @if (hasWorkshop) {
+          <div class="space-y-3">
+            <a routerLink="/workshop" appButton class="min-h-14 w-full text-xl">
+              {{ t('start.workshop') }}
+            </a>
+            <p class="text-dim">{{ t('start.workshopHint') }}</p>
+          </div>
+        }
         <div class="space-y-3">
           <a routerLink="/demo" appButton="primary" class="min-h-14 w-full text-xl">
             {{ t('start.demo') }}
@@ -71,6 +82,7 @@ export class StartScreen {
   readonly #store = inject(SessionStore);
   readonly #router = inject(Router);
   protected readonly t = injectTranslate();
+  protected readonly hasWorkshop = HAS_API;
   protected readonly bluetooth = isWebBluetoothAvailable();
   protected readonly connecting = computed(
     () => this.#store.session().status === 'connecting',

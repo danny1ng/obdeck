@@ -13,7 +13,7 @@ const MARKS: Record<Verdict['kind'] | 'outdated', string> = {
 /** A worded rating. The shape differs per kind, so color never carries meaning alone. */
 @Component({
   selector: 'app-verdict-label',
-  host: { class: 'flex w-max max-w-[22ch] items-center gap-2.5' },
+  host: { class: 'flex max-w-[22ch] items-center gap-2.5' },
   template: `
     <span aria-hidden="true" class="size-3 shrink-0" [class]="mark()"></span>
     {{ text() }}

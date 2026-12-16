@@ -27,6 +27,11 @@ export function alternatorVerdict(session: SessionState): Verdict | undefined {
   if (engine === 'cranking') return { kind: 'info', label: 'cranking' };
   const voltage = session.readings.voltage?.value;
   if (engine === 'unknown' || voltage === undefined) return undefined;
+  return chargingVerdict(voltage);
+}
+
+/** Rates a voltage that was measured while the engine ran. */
+export function chargingVerdict(voltage: number): Verdict {
   if (voltage > CHARGING_RANGE.to) return { kind: 'bad', label: 'overcharging' };
   if (voltage >= CHARGING_RANGE.from) return { kind: 'ok', label: 'charging' };
   if (voltage >= 12.5) return { kind: 'info', label: 'smartCharging' };

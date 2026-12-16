@@ -1,0 +1,110 @@
+<header appWorkshopHeader></header>
+<main class="mx-auto max-w-5xl space-y-10 px-4 py-8 lg:px-8">
+  @if (vehicleSource.error(); as error) {
+  <app-load-failed [notFound]="isMissing(error)" (retry)="vehicleSource.reload()" />
+  } @if (hasFailed()) {
+  <p role="alert" class="rounded-md border border-bad p-4">{{ t('signIn.failed') }}</p>
+  } @if (vehicle()) {
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <h1 class="text-4xl font-bold">{{ title() }}</h1>
+    <button
+      type="button"
+      appButton="primary"
+      class="min-h-14 w-full text-xl sm:w-auto sm:px-8"
+      (click)="start()"
+    >
+      {{ t('vehicle.start') }}
+    </button>
+  </div>
+
+  @if (isEditing()) {
+  <form [formRoot]="record" class="space-y-10">
+    <fieldset class="space-y-5">
+      <legend class="text-2xl font-semibold">{{ t('vehicle.title') }}</legend>
+      <app-vehicle-fields [fields]="record.vehicle" />
+    </fieldset>
+    <fieldset class="space-y-5">
+      <legend class="text-2xl font-semibold">{{ t('customer.title') }}</legend>
+      <app-customer-fields [fields]="record.customer" />
+    </fieldset>
+    <div class="flex flex-wrap gap-3">
+      <button
+        type="submit"
+        appButton="primary"
+        class="px-8"
+        [disabled]="record().submitting()"
+      >
+        {{ t('vehicle.save') }}
+      </button>
+      <button type="button" appButton="quiet" (click)="isEditing.set(false)">
+        {{ t('vehicle.cancel') }}
+      </button>
+    </div>
+  </form>
+  } @else {
+  <div class="space-y-5">
+    <dl class="grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
+      @for (fact of facts(); track fact.label) {
+      <div>
+        <dt class="text-dim">{{ fact.label }}</dt>
+        <dd class="text-xl break-words">{{ fact.value }}</dd>
+      </div>
+      } @if (customer(); as customer) {
+      <div>
+        <dt class="text-dim">{{ t('customer.title') }}</dt>
+        <dd class="text-xl">{{ customer.name }}</dd>
+        <dd>{{ customer.phone }}</dd>
+        <dd class="break-words">{{ customer.email }}</dd>
+      </div>
+      }
+    </dl>
+    <button type="button" appButton [disabled]="!customer()" (click)="edit()">
+      {{ t('vehicle.edit') }}
+    </button>
+  </div>
+  } @if (batteryHistory().length > 0) {
+  <section class="space-y-3">
+    <h2 class="text-2xl font-semibold">{{ t('vehicle.batteryHistory') }}</h2>
+    <app-battery-history [points]="batteryHistory()" />
+    @if (isSimulated()) {
+    <p class="text-dim">{{ t('vehicle.simulated') }}</p>
+    }
+  </section>
+  }
+
+  <section class="space-y-3">
+    <h2 class="text-2xl font-semibold">{{ t('vehicle.inspections') }}</h2>
+    @if (inspectionSource.error()) {
+    <app-load-failed (retry)="inspectionSource.reload()" />
+    } @if (inspections(); as inspections) {
+    <ul class="divide-y divide-line">
+      @for (item of inspections; track item.id) {
+      <li>
+        <a
+          [routerLink]="['/workshop/inspections', item.id, 'intake']"
+          class="flex flex-wrap items-baseline gap-x-6 gap-y-1 rounded-md px-3 py-3 outline-trace hover:bg-control focus-visible:outline-2"
+        >
+          <span class="text-xl font-semibold">
+            {{ i18n.formatDate(item.startedAt) }}
+          </span>
+          @if (item.mileageKm !== null) {
+          <span>
+            {{ t('workshop.kilometres', { value: i18n.formatNumber(item.mileageKm), }) }}
+          </span>
+          } @for (reading of item.readings; track reading.signal) {
+          <span class="text-dim">{{ reading.label }} {{ reading.value }}</span>
+          }
+          <app-inspection-state class="ml-auto" [status]="item.status" />
+          @if (item.conclusion ?? item.complaint; as text) {
+          <span class="w-full">{{ text }}</span>
+          }
+        </a>
+      </li>
+      } @empty {
+      <li class="text-dim">{{ t('workshop.none') }}</li>
+      }
+    </ul>
+    }
+  </section>
+  }
+</main>
