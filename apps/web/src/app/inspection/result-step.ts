@@ -72,6 +72,9 @@ const verdictOf = ({ signal, value }: Measurement): Verdict | undefined => {
                   @if (row.isSimulated) {
                     · {{ t('inspection.simulated') }}
                   }
+                  @if (row.isImported) {
+                    · {{ t('import.imported') }}
+                  }
                 </td>
               </tr>
             }
@@ -125,6 +128,7 @@ export class ResultStep {
         verdict: verdictOf(item),
         takenAt: this.#i18n.formatDateTime(item.takenAt),
         isSimulated: item.source === 'emulator',
+        isImported: item.source === 'imported',
       })),
   );
   protected readonly hasSimulated = computed(() =>

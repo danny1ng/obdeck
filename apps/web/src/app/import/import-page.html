@@ -1,0 +1,170 @@
+<header appWorkshopHeader></header>
+<main class="mx-auto w-full max-w-4xl space-y-8 px-4 py-8 lg:px-8">
+  <header class="space-y-2">
+    <h1 class="text-4xl font-bold">{{ t('import.title') }}</h1>
+    <p class="max-w-prose text-dim">{{ t('import.intro') }}</p>
+  </header>
+
+  <section class="space-y-3">
+    <h2 class="text-2xl font-semibold">{{ t('import.vehicle') }}</h2>
+    @if (vehicle(); as vehicle) {
+    <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
+      <p class="text-xl font-semibold">{{ name(vehicle) }}</p>
+      <p>{{ vehicle.plate }}</p>
+      <p class="text-dim">{{ vehicle.customerName }}</p>
+      <button
+        type="button"
+        appButton="quiet"
+        class="ml-auto"
+        (click)="isChoosing.set(true); picked.set(undefined)"
+      >
+        {{ t('import.changeVehicle') }}
+      </button>
+    </div>
+    } @else {
+    <app-vehicle-search (picked)="picked.set($event); isChoosing.set(false)" />
+    }
+  </section>
+
+  <section class="space-y-3">
+    <label for="report-text" class="text-2xl font-semibold">{{ t('import.text') }}</label>
+    <textarea
+      appInput
+      id="report-text"
+      rows="8"
+      class="text-lg"
+      [value]="text()"
+      [readOnly]="report() !== undefined"
+      (input)="text.set($any($event.target).value)"
+    ></textarea>
+    @if (!report()) {
+    <button
+      type="button"
+      appButton="primary"
+      class="min-h-12 px-6 text-lg"
+      [disabled]="text().trim() === ''"
+      (click)="parse()"
+    >
+      {{ t('import.parse') }}
+    </button>
+    } @else {
+    <button type="button" appButton="quiet" (click)="editText()">
+      {{ t('import.editText') }}
+    </button>
+    }
+  </section>
+
+  @if (report(); as report) {
+  <section class="space-y-6">
+    <h2 class="text-2xl font-semibold">{{ t('import.found') }}</h2>
+
+    @if (recognized() === 0 && report.vin === undefined) {
+    <p class="text-dim">{{ t('import.nothing') }}</p>
+    } @if (report.vin; as vin) {
+    <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
+      <label class="flex items-center gap-3">
+        <input
+          type="checkbox"
+          class="size-5 accent-trace"
+          [checked]="selectedVin()"
+          (change)="selectedVin.set($any($event.target).checked)"
+        />
+        <span class="text-dim">{{ t('import.vin') }}</span>
+        <span class="font-mono text-xl">{{ vin }}</span>
+      </label>
+      @if (vinNote() === 'match') {
+      <span class="flex items-center gap-2.5">
+        <span aria-hidden="true" class="size-3 rounded-full bg-ok"></span>
+        {{ t('diagnosis.vinMatches') }}
+      </span>
+      } @else if (vinNote() === 'differ') {
+      <span class="flex items-center gap-2.5">
+        <span aria-hidden="true" class="size-3 bg-warn rotate-45"></span>
+        {{ t('diagnosis.vinDiffers', { vin }) }}
+      </span>
+      }
+    </div>
+    } @if (report.date; as date) {
+    <p>
+      <span class="text-dim">{{ t('import.date') }}:</span>
+      {{ dateText(date) }}
+    </p>
+    } @if (report.codes.length > 0) {
+    <div class="space-y-3">
+      <h3 class="text-lg font-semibold">{{ t('import.codes') }}</h3>
+      <ul class="space-y-3">
+        @for (item of report.codes; track $index) {
+        <li class="flex items-start gap-3">
+          <input
+            type="checkbox"
+            class="mt-1.5 size-5 accent-trace"
+            [checked]="selectedCodes().has($index)"
+            (change)="toggleCode($index)"
+          />
+          <div>
+            <p>
+              <span class="font-mono text-xl font-semibold">{{ item.code }}</span>
+              <span class="ml-3 text-dim">{{ codeListLabel(item.list) }}</span>
+            </p>
+            @if (codeHint(item); as hint) {
+            <p>{{ hint }}</p>
+            }
+          </div>
+        </li>
+        }
+      </ul>
+    </div>
+    } @if (report.values.length > 0) {
+    <div class="space-y-3">
+      <h3 class="text-lg font-semibold">{{ t('import.values') }}</h3>
+      <ul class="space-y-3">
+        @for (item of report.values; track $index) {
+        <li class="flex items-start gap-3">
+          <input
+            type="checkbox"
+            class="mt-1.5 size-5 accent-trace"
+            [checked]="selectedValues().has($index)"
+            (change)="toggleValue($index)"
+          />
+          <div>
+            <p>
+              <span class="text-dim">{{ valueLabel(item.signal) }}</span>
+              <span class="ml-3 text-xl font-semibold">
+                {{ valueText(item) }} {{ unitText(item) }}
+              </span>
+            </p>
+            <p class="text-sm text-dim">
+              {{ t('import.toolSays', { text: item.text }) }}
+            </p>
+          </div>
+        </li>
+        }
+      </ul>
+    </div>
+    } @if (report.unrecognized.length > 0) {
+    <div class="space-y-2">
+      <h3 class="text-lg font-semibold">{{ t('import.unrecognized') }}</h3>
+      <ul class="space-y-1 text-dim">
+        @for (line of report.unrecognized; track $index) {
+        <li class="font-mono text-sm">{{ line }}</li>
+        }
+      </ul>
+    </div>
+    }
+  </section>
+  } @if (failure(); as failure) {
+  <p role="alert" class="rounded-md border border-bad p-4">
+    {{ t(`import.${failure}`) }}
+  </p>
+  } @if (report()) {
+  <button
+    type="button"
+    appButton="primary"
+    class="min-h-14 px-8 text-xl"
+    [disabled]="saving()"
+    (click)="save()"
+  >
+    {{ t('import.save') }}
+  </button>
+  }
+</main>

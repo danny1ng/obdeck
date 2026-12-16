@@ -5,7 +5,7 @@ import {
 } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import type { Account, Inspection } from '@obdeck/contracts';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Drafts } from '../inspection/drafts';
 import { AccountStore } from './account-store';
 import { detectSessionEnd } from './session-end';
@@ -35,7 +35,7 @@ describe('AccountStore', () => {
   let http: HttpTestingController;
   let store: AccountStore;
 
-  beforeEach(() => {
+  const setUp = () => {
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(withInterceptors([detectSessionEnd])),
@@ -44,7 +44,17 @@ describe('AccountStore', () => {
     });
     http = TestBed.inject(HttpTestingController);
     store = TestBed.inject(AccountStore);
+  };
+
+  beforeEach(() => {
+    localStorage.clear();
+    setUp();
   });
+
+  const tick = async () => {
+    await vi.advanceTimersByTimeAsync(0).catch(() => undefined);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  };
 
   const login = async (account: Account) => {
     const done = store.login({ email: 'me@example.com', password: 'x' });
@@ -56,14 +66,16 @@ describe('AccountStore', () => {
   const loseSession = async () => {
     const drafts = TestBed.inject(Drafts);
     const opened = drafts.open(INSPECTION.id);
+    await tick();
     http.expectOne(`/api/inspections/${INSPECTION.id}`).flush(INSPECTION);
     const draft = await opened;
     draft.change({ mileageKm: 5 });
     draft.flush();
+    await tick();
     http
       .expectOne({ method: 'PUT' })
       .flush(null, { status: 401, statusText: 'Unauthorized' });
-    await Promise.resolve();
+    await tick();
     return drafts;
   };
 
@@ -75,6 +87,7 @@ describe('AccountStore', () => {
 
     await login(MINE);
     const draft = await drafts.open(INSPECTION.id);
+    await tick();
     expect(draft.content().mileageKm).toBe(5);
     expect(http.expectOne({ method: 'PUT' }).request.body).toMatchObject({
       mileageKm: 5,
@@ -100,5 +113,35 @@ describe('AccountStore', () => {
     http.expectOne('/api/auth/me').error(new ProgressEvent('error'));
     await done;
     expect(store.status()).toBe('unreachable');
+  });
+
+  it('stays signed in from memory when the server cannot be reached', async () => {
+    await login(MINE);
+    TestBed.resetTestingModule();
+    setUp();
+    const done = store.load();
+    http.expectOne('/api/auth/me').error(new ProgressEvent('error'));
+    await done;
+    expect(store.status()).toBe('signedIn');
+    expect(store.account()?.workshop.id).toBe(MINE.workshop.id);
+  });
+
+  it('forgets local data when another workshop signs in', async () => {
+    await login(MINE);
+    expect(localStorage.getItem('obdeck.scope')).toBe(MINE.workshop.id);
+    const drafts = TestBed.inject(Drafts);
+    const opened = drafts.open(INSPECTION.id);
+    await tick();
+    http.expectOne(`/api/inspections/${INSPECTION.id}`).flush(INSPECTION);
+    const draft = await opened;
+    draft.change({ mileageKm: 7 });
+    draft.flush();
+    await tick();
+    http.expectOne({ method: 'PUT' }).flush({ ...INSPECTION, mileageKm: 7, revision: 2 });
+    await tick();
+
+    await login(OTHER);
+    expect(localStorage.getItem('obdeck.scope')).toBe(OTHER.workshop.id);
+    expect(drafts.hasUnsaved).toBe(false);
   });
 });

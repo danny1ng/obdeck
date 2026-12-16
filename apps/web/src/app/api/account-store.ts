@@ -1,6 +1,14 @@
 import { computed, inject, Service, signal } from '@angular/core';
 import type { Account, LoginInput } from '@obdeck/contracts';
 import { Drafts } from '../inspection/drafts';
+import {
+  cacheScope,
+  clearCachedResponses,
+  isOfflineStatus,
+  forgetAccount,
+  rememberAccount,
+  rememberedAccount,
+} from '../offline/offline-cache';
 import { Api } from './api';
 import { ApiError } from './api-error';
 import { SessionEnd } from './session-end';
@@ -15,7 +23,6 @@ export class AccountStore {
   readonly #api = inject(Api);
   readonly #drafts = inject(Drafts);
   readonly #state = signal<State>({ status: 'loading' });
-  #lastWorkshop: string | undefined;
 
   readonly status = computed(() => this.#state().status);
   readonly account = computed(() => {
@@ -36,6 +43,14 @@ export class AccountStore {
     try {
       this.#enter(await this.#api.readAccount());
     } catch (error) {
+      if (error instanceof ApiError && isOfflineStatus(error.status)) {
+        // No network: stay signed in with what was remembered, screens show cached data.
+        const cached = rememberedAccount();
+        if (cached) {
+          this.#enter(cached);
+          return;
+        }
+      }
       const signedOut = error instanceof ApiError && error.status === 401;
       this.#state.set({ status: signedOut ? 'signedOut' : 'unreachable' });
     }
@@ -50,14 +65,26 @@ export class AccountStore {
   }
 
   async logout(): Promise<void> {
-    await this.#api.logout();
-    this.#drafts.clear();
+    try {
+      await this.#api.logout();
+    } catch {
+      // Signing out locally still makes sense without a network.
+    }
+    this.#forget();
     this.#state.set({ status: 'signedOut' });
   }
 
   #enter(account: Account): void {
-    if (this.#lastWorkshop !== account.workshop.id) this.#drafts.clear();
-    this.#lastWorkshop = account.workshop.id;
+    const previous = cacheScope();
+    // Local drafts and cached pages belong to one workshop only.
+    if (previous !== '' && previous !== account.workshop.id) this.#forget();
+    rememberAccount(account);
     this.#state.set({ status: 'signedIn', account });
+  }
+
+  #forget(): void {
+    this.#drafts.clear();
+    clearCachedResponses();
+    forgetAccount();
   }
 }

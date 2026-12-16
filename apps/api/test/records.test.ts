@@ -270,6 +270,25 @@ describe('inspections', () => {
     );
     await agent.get(path).expect(404);
 
+    // Imported values are real data from another tool and belong in any workshop.
+    const imported = await save(
+      inspectionOf(car.id, {
+        measurements: [
+          {
+            signal: 'speed',
+            value: 32,
+            takenAt: '2026-12-15T10:05:00.000Z',
+            source: 'imported',
+          },
+        ],
+        diagnosis: diagnosisFrom('imported'),
+      }),
+    ).expect(201);
+    expect(imported.body).toMatchObject({
+      measurements: [{ signal: 'speed', source: 'imported' }],
+      diagnosis: { source: 'imported' },
+    });
+
     const visitor = request.agent(app.getHttpServer()).set('Origin', ORIGIN);
     await visitor.post('/api/auth/demo').expect(201);
     const { body } = await visitor.get('/api/vehicles').expect(200);

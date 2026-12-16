@@ -28,6 +28,11 @@
 } @if (!isConnected()) {
 <p role="alert" class="rounded-md border border-bad p-4">
   {{ t('diagnosis.noConnection') }}
+  <a
+    [routerLink]="['/workshop/inspections', id(), 'live']"
+    class="ml-2 underline underline-offset-4"
+    >{{ t('inspection.live') }}</a
+  >
 </p>
 }
 

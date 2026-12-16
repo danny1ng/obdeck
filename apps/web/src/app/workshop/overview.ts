@@ -32,6 +32,9 @@ import { WorkshopHeader } from './workshop-header';
         >
           {{ t('workshop.newInspection') }}
         </a>
+        <a routerLink="/workshop/import" appButton class="min-h-14">
+          {{ t('import.open') }}
+        </a>
       </div>
       @if (store.isDemo()) {
         <p class="text-dim">{{ t('workshop.demoNote') }}</p>

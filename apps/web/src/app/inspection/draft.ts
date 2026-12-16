@@ -13,12 +13,22 @@ const contentOf = (inspection: Inspection): InspectionContent => {
   return content;
 };
 
+export interface DraftHooks {
+  /** Called whenever the local copy changes, so it can be stored before the network answers. */
+  readonly onChange?: (
+    content: InspectionContent,
+    baseRevision: number,
+    dirty: boolean,
+  ) => void;
+}
+
 /** An inspection that is being edited and saves itself. */
 export class Draft {
   readonly #content;
   readonly #status = signal<DraftStatus>('saved');
   readonly #theirs = signal<Inspection | undefined>(undefined);
   readonly #save: (input: InspectionInput) => Promise<Inspection>;
+  readonly #hooks: DraftHooks;
   #revision: number;
   #timer: ReturnType<typeof setTimeout> | undefined;
   #sending = false;
@@ -31,15 +41,21 @@ export class Draft {
   constructor(
     inspection: Inspection,
     save: (input: InspectionInput) => Promise<Inspection>,
+    hooks: DraftHooks = {},
+    /** Local changes that the server does not have yet, for example after a reload. */
+    dirty = false,
   ) {
     this.#content = signal(contentOf(inspection));
     this.content = this.#content.asReadonly();
     this.#revision = inspection.revision;
     this.#save = save;
+    this.#hooks = hooks;
+    if (dirty) this.#status.set('unsaved');
   }
 
   change(changes: Partial<InspectionContent>): void {
     this.#content.update((content) => ({ ...content, ...changes }));
+    this.#hooks.onChange?.(this.#content(), this.#revision, true);
     if (this.#status() === 'conflict') return;
     if (!this.#sending) this.#status.set('unsaved');
     this.#schedule(SAVE_DELAY_MS);
@@ -66,6 +82,7 @@ export class Draft {
     this.#revision = theirs.revision;
     this.#content.set(contentOf(theirs));
     this.#status.set('saved');
+    this.#hooks.onChange?.(this.#content(), this.#revision, false);
   }
 
   /** Stops saving, for a draft that is thrown away. */

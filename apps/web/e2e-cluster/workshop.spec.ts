@@ -113,10 +113,10 @@ test('changes survive a lost connection, and the end of a session is noticed', a
 }) => {
   await openDemoWorkshop(page);
   await startInspection(page, 'bxx123');
-  await page.route('**/api/inspections/**', (route) => route.abort());
+  await context.route('**/api/inspections/**', (route) => route.abort());
   await page.getByLabel('Beanstandung').fill('Ohne Netz geschrieben');
   await expect(page.getByText('neuer Versuch läuft')).toBeVisible();
-  await page.unroute('**/api/inspections/**');
+  await context.unroute('**/api/inspections/**');
   await expect(saved(page)).toBeVisible();
 
   await context.clearCookies();

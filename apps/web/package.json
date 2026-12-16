@@ -18,6 +18,7 @@
     "@angular/forms": "^22.3.3",
     "@angular/platform-browser": "^22.3.3",
     "@angular/router": "^22.3.3",
+    "@angular/service-worker": "22.3.3",
     "@fontsource-variable/sofia-sans-semi-condensed": "^5.3.1",
     "@obdeck/contracts": "workspace:*",
     "@obdeck/elm-emulator": "workspace:*",

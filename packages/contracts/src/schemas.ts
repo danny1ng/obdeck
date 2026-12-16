@@ -1,5 +1,9 @@
 import * as z from 'zod';
 
+// The web app runs under a CSP without eval. The interpreter works everywhere and parses
+// the same, so the schemas never compile code with `new Function`.
+z.config({ jitless: true });
+
 const text = (max: number) => z.string().trim().max(max);
 const optionalText = (max: number) =>
   text(max)
@@ -109,6 +113,7 @@ export const measurement = z.object({
     'maf',
     'stft1',
     'ltft1',
+    'speed',
     /** Lowest voltage while the engine started. */
     'cranking',
     /** Voltage while the engine runs and lights, heater and blower are on. */
@@ -120,7 +125,7 @@ export const measurement = z.object({
     .max(100_000)
     .meta({ description: 'In V, °C, rpm, %, kPa or g/s, depending on the signal' }),
   takenAt: timestamp,
-  source: z.enum(['adapter', 'emulator']),
+  source: z.enum(['adapter', 'emulator', 'imported']),
 });
 
 const measurements = z
@@ -138,7 +143,7 @@ const troubleCodes = z.array(troubleCode).max(200).nullable().meta({
 /** Everything that was stored in the car at one moment. */
 export const diagnosis = z.object({
   readAt: timestamp,
-  source: z.enum(['adapter', 'emulator']),
+  source: z.enum(['adapter', 'emulator', 'imported']),
   vin: vin.nullable(),
   warningLight: z.boolean().nullable(),
   stored: troubleCodes,

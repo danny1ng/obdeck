@@ -1,7 +1,10 @@
 {
   "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
   "version": 1,
-  "cli": { "packageManager": "pnpm", "analytics": false },
+  "cli": {
+    "packageManager": "pnpm",
+    "analytics": false
+  },
   "projects": {
     "web": {
       "projectType": "application",
@@ -14,17 +17,26 @@
           "options": {
             "browser": "src/main.ts",
             "index": "src/index.html",
-            "outputPath": { "base": "dist", "browser": "" },
+            "outputPath": {
+              "base": "dist",
+              "browser": ""
+            },
             "tsConfig": "tsconfig.app.json",
             "styles": ["src/styles.css"],
-            "define": { "HAS_API": "true" }
+            "define": {
+              "HAS_API": "true"
+            },
+            "serviceWorker": "src/ngsw-config.json"
           },
           "configurations": {
             "production": {
               "outputHashing": "all",
               "optimization": {
                 "scripts": true,
-                "styles": { "minify": true, "inlineCritical": false },
+                "styles": {
+                  "minify": true,
+                  "inlineCritical": false
+                },
                 "fonts": false
               },
               "budgets": [
@@ -35,7 +47,11 @@
                 }
               ]
             },
-            "without-api": { "define": { "HAS_API": "false" } },
+            "without-api": {
+              "define": {
+                "HAS_API": "false"
+              }
+            },
             "development": {
               "optimization": false,
               "extractLicenses": false,
@@ -46,10 +62,17 @@
         },
         "serve": {
           "builder": "@angular/build:dev-server",
-          "options": { "port": 5173, "proxyConfig": "proxy.conf.json" },
+          "options": {
+            "port": 5173,
+            "proxyConfig": "proxy.conf.json"
+          },
           "configurations": {
-            "production": { "buildTarget": "web:build:production" },
-            "development": { "buildTarget": "web:build:development" }
+            "production": {
+              "buildTarget": "web:build:production"
+            },
+            "development": {
+              "buildTarget": "web:build:development"
+            }
           },
           "defaultConfiguration": "development"
         },

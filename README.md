@@ -35,6 +35,12 @@ mileage and complaint, save the readings from the dashboard, write the conclusio
   thresholds. It is an indication, not a load test.
 - Values from the emulator are marked as simulated. Outside a demo workshop the API refuses
   them.
+- Import from text: paste a report of another diagnostic tool, review what was recognized
+  (VIN, trouble codes, measurements, date), tick what belongs in the inspection and save it.
+  Unrecognized lines are shown and never stored. Imported values are labelled as such.
+- Works offline: a service worker keeps the app, IndexedDB keeps drafts and pending changes,
+  cached reads fill the lists. Changes are sent once the network is back. A new inspection
+  can be started offline; new customers and vehicles still need the server.
 
 These pages need a server, so they are not part of the demo on GitHub Pages. Run them
 [locally](#development).

@@ -7,14 +7,24 @@
   } @if (vehicle()) {
   <div class="flex flex-wrap items-center justify-between gap-4">
     <h1 class="text-4xl font-bold">{{ title() }}</h1>
-    <button
-      type="button"
-      appButton="primary"
-      class="min-h-14 w-full text-xl sm:w-auto sm:px-8"
-      (click)="start()"
-    >
-      {{ t('vehicle.start') }}
-    </button>
+    <div class="flex flex-wrap gap-3">
+      <button
+        type="button"
+        appButton="primary"
+        class="min-h-14 w-full text-xl sm:w-auto sm:px-8"
+        (click)="start()"
+      >
+        {{ t('vehicle.start') }}
+      </button>
+      <a
+        [routerLink]="['/workshop/import']"
+        [queryParams]="{ vehicleId: id() }"
+        appButton
+        class="min-h-14"
+      >
+        {{ t('import.open') }}
+      </a>
+    </div>
   </div>
 
   @if (isEditing()) {
