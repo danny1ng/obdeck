@@ -18,7 +18,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'pnpm build && pnpm exec vite preview --port 4173 --strictPort',
+    command: 'pnpm exec ng serve --configuration production --port 4173',
     url: baseURL,
     reuseExistingServer: !ci,
   },

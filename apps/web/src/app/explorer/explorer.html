@@ -1,0 +1,89 @@
+<header>
+  <h1 class="text-3xl font-bold">{{ t('explorer.title') }}</h1>
+  <p class="text-dim">{{ t('explorer.intro') }}</p>
+</header>
+
+@if (!bluetooth) {
+<p class="rounded-md border border-warn p-4">{{ t('start.unsupported') }}</p>
+}
+
+<div class="flex flex-wrap gap-3">
+  <button
+    type="button"
+    appButton
+    [disabled]="!bluetooth || status() !== 'disconnected'"
+    (click)="connectAdapter()"
+  >
+    {{ t('start.connect') }}
+  </button>
+  <button
+    type="button"
+    appButton
+    [disabled]="status() !== 'disconnected'"
+    (click)="connectEmulator()"
+  >
+    {{ t('explorer.useEmulator') }}
+  </button>
+  <button type="button" appButton [disabled]="!connected()" (click)="disconnect()">
+    {{ t('explorer.disconnect') }}
+  </button>
+  <output class="self-center">{{ statusText() }}</output>
+</div>
+
+@if (error(); as error) {
+<p role="alert" class="rounded-md border border-bad p-4">{{ error }}</p>
+} @if (device(); as device) {
+<section [attr.aria-label]="t('explorer.device')" class="space-y-2">
+  <h2 class="text-xl font-semibold">{{ device.name }}</h2>
+  @if (device.profile; as profile) {
+  <p>{{ t('explorer.profile', { name: profile.name }) }}</p>
+  }
+  <ul class="space-y-2 font-mono text-sm">
+    @for (service of device.services; track service.uuid) {
+    <li>
+      {{ service.uuid }}
+      <ul class="pl-6 text-dim">
+        @for (item of service.characteristics; track item.uuid) {
+        <li>{{ item.uuid }} [{{ item.properties.join(', ') }}]</li>
+        }
+      </ul>
+    </li>
+    }
+  </ul>
+</section>
+}
+
+<section [attr.aria-label]="t('explorer.commands')" class="space-y-3">
+  <div class="flex flex-wrap gap-3">
+    @for (item of commands; track item.command) {
+    <button type="button" appButton [disabled]="!connected()" (click)="run(item.command)">
+      {{ t(item.label) }} ({{ item.command }})
+    </button>
+    }
+  </div>
+  <ul [attr.aria-label]="t('explorer.results')" class="font-mono">
+    @for (item of results(); track $index) {
+    <li>{{ item.command }}: {{ format(item.result) }}</li>
+    }
+  </ul>
+</section>
+
+<section [attr.aria-label]="t('explorer.traffic')" class="space-y-3">
+  <button
+    type="button"
+    appButton
+    [disabled]="log().length === 0 && !device()"
+    (click)="save()"
+  >
+    {{ t('explorer.save') }}
+  </button>
+  <pre class="max-h-80 overflow-auto rounded-md bg-black p-4 text-sm">
+{{ traffic() }}</pre>
+</section>
+
+<footer class="space-y-3 text-dim">
+  <p>{{ t('explorer.hint') }}</p>
+  <a routerLink="/" class="underline underline-offset-4 hover:text-ink">
+    {{ t('explorer.back') }}
+  </a>
+</footer>

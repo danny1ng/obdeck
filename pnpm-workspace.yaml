@@ -4,8 +4,11 @@ packages:
 
 # Install scripts of dependencies stay off. All of these work without them.
 allowBuilds:
+  '@parcel/watcher': false
   '@scarf/scarf': false
   cpu-features: false
   esbuild: false
+  lmdb: false
+  msgpackr-extract: false
   protobufjs: false
   ssh2: false

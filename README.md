@@ -43,13 +43,13 @@ flowchart LR
     T --> Client[ElmClient: queue, timeouts]
     Client --> Session[ObdSession: PID detection, polling]
   end
-  Session --> Store[Zustand store]
-  Store --> UI[React dashboard]
+  Session --> Store[Signals]
+  Store --> UI[Angular dashboard]
 ```
 
 | Path                    | Purpose                                                           |
 | ----------------------- | ----------------------------------------------------------------- |
-| `apps/web`              | React app and Web Bluetooth transport                             |
+| `apps/web`              | Angular app and Web Bluetooth transport                           |
 | `apps/api`              | NestJS API with PostgreSQL                                        |
 | `packages/contracts`    | Schemas shared by API and web app                                 |
 | `packages/obd-core`     | Command queue, parsers and session, independent of the browser UI |

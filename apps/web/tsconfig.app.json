@@ -1,0 +1,6 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "types": ["web-bluetooth"] },
+  "include": ["src"],
+  "exclude": ["**/*.test.ts", "src/test-setup.ts"]
+}

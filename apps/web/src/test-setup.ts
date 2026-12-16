@@ -1,9 +1,5 @@
-import { cleanup } from '@testing-library/react';
-import { afterEach, beforeAll } from 'vitest';
-import { i18n } from './i18n';
+import { beforeEach } from 'vitest';
 
-beforeAll(async () => {
-  await i18n.changeLanguage('en');
+beforeEach(() => {
+  localStorage.setItem('obdeck.language', 'en');
 });
-
-afterEach(cleanup);
