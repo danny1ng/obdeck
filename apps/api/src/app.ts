@@ -6,6 +6,7 @@ import helmet from 'helmet';
 import { AppModule } from './app.module';
 import type { Config } from './config';
 import { serveDocs } from './docs/serve-docs';
+import { observeRequests } from './metrics/metrics';
 
 export async function createApp(config: Config): Promise<NestExpressApplication> {
   const app = await NestFactory.create<NestExpressApplication>(
@@ -14,6 +15,7 @@ export async function createApp(config: Config): Promise<NestExpressApplication>
       logger: config.logs && new ConsoleLogger({ json: config.production }),
     },
   );
+  observeRequests(app);
   app.setGlobalPrefix('api');
   app.set('trust proxy', config.trustedProxies);
   app.use(
